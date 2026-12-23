@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>五中装备牌官网</title>
-<meta name="description" content="五中装备牌官方网站：学生自制的校园卡牌对战游戏，经典、极寒、操场草坪、排球场、狂轰乱炸、大秦、河流战争七种玩法，274 张手绘牌，开机防、每日礼包、账号备份跨端通用，安卓 APK、Windows、Linux、iOS 安装包直接下载。">
+<meta name="description" content="五中装备牌官方网站：学生自制的校园卡牌对战游戏，经典、极寒、操场草坪、排球场、狂轰乱炸、大秦、河流战争、三国、大会议室、自定义十种玩法，273 张手绘牌，开机防、每日礼包、账号备份跨端通用，安卓 APK、Windows、Linux、iOS 安装包直接下载。">
 <meta name="keywords" content="五中装备牌,五中装备牌下载,五中装备牌官网,校园卡牌对战游戏,安卓卡牌游戏,学生自制卡牌游戏,五中战旗,卡牌对战">
 <meta name="robots" content="index,follow">
 <meta property="og:title" content="五中装备牌 · 校园卡牌对战游戏">
-<meta property="og:description" content="学生自制校园卡牌对战游戏，274 张手绘牌，七种玩法，安卓/Windows/Linux/iOS 直接下载。">
+<meta property="og:description" content="学生自制校园卡牌对战游戏，273 张手绘牌，十种玩法，安卓/Windows/Linux/iOS 直接下载。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wzcard.fun/">
 <link rel="canonical" href="https://wzcard.fun/">
@@ -124,7 +124,7 @@ section{padding:40px 0;border-top:1px solid var(--line)}
   .dmg{grid-template-columns:1fr;gap:14px}
 }
 
-/* 三种模式 */
+/* 十种玩法 */
 .modes{display:grid;grid-template-columns:1fr;gap:0}
 .mode{padding:22px 0;border-top:1px solid var(--line)}
 .mode:first-child{border-top:none;padding-top:0}
@@ -288,7 +288,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
   <!-- ===== 牌面 ===== -->
   <section id="cards">
     <h2 class="sec-head">牌面是手画的，规则是打出来的</h2>
-    <p class="sec-sub">九十几张牌，每一张都有自己的效果：有的砸伤害，有的加血，有的能把对手控一回合，还有几张专门用来恶心人。手指左右滑、或者点两边的箭头，都能翻看全部 92 张手绘牌面。</p>
+    <p class="sec-sub">总共 273 张牌，每一张都有自己的效果：有的砸伤害，有的加血，有的能把对手控一回合，还有几张专门用来恶心人。手指左右滑、或者点两边的箭头，翻看下面 92 张手绘牌面样例。</p>
     <div class="rail-ctl">
       <button class="rail-btn" data-rail="prev" aria-label="上一张">‹</button>
       <button class="rail-btn" data-rail="next" aria-label="下一张">›</button>
@@ -391,35 +391,97 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
 
   <!-- ===== 玩法 ===== -->
   <section id="modes">
-    <h2 class="sec-head">三种打法，换着来</h2>
+    <h2 class="sec-head">十种玩法，换着来</h2>
     <p class="sec-sub">在主菜单「玩法模式」里切换，选好以后回主菜单点「开始对战」就是这套规则。</p>
     <div class="modes">
       <div class="mode">
         <h3><span class="dot" style="background:#F5EFE6"></span>经典</h3>
-        <p>原版规则，正常发牌、正常出牌，没有额外场地效果。</p>
+        <p>原版规则，正常发牌出牌，没有额外场地效果。</p>
         <ul>
           <li>2 到 6 人对战，其余位置由 AI 补齐</li>
-          <li>手牌不设上限，靠牌序和判断赢</li>
+          <li>每人 10 点血、10 张手牌，轮流出一张，血归 0 出局</li>
           <li>适合第一次上手</li>
         </ul>
       </div>
       <div class="mode">
         <h3><span class="dot" style="background:#5DADE2"></span>极寒</h3>
-        <p>雪原场地。手牌会被冻住、任意牌能捏成雪球，站久了还会冻伤。</p>
+        <p>雪原场地，手牌会被冻住，任意牌能捏成雪球，站久了还会冻伤。</p>
         <ul>
           <li>开局随机冻住 2 张手牌，冻着的牌不能出也不能防</li>
           <li>连续 3 回合主动出牌会被冻僵，下回合不能出牌</li>
-          <li>雪球砸 1 物理伤害，连砸 3 次把人变成雪人</li>
-          <li>10 回合后每回合掉 1 血，棉手套、校服、口罩能免疫</li>
+          <li>雪球砸 1 物理，连砸 3 次把人变成雪人；10 回合后每回合 -1 血，棉手套、校服、口罩可免疫</li>
         </ul>
       </div>
       <div class="mode">
         <h3><span class="dot" style="background:#5FA35A"></span>操场草坪</h3>
-        <p>学校足球场的草地战场，所有牌都能正常用，但场地上会出乱子。</p>
+        <p>学校足球场的草地战场，所有牌都能正常用，场地上会刮大风、飞足球。</p>
         <ul>
           <li>按回合算：所有人各出一次牌算 1 回合</li>
-          <li>第 3、6、9…回合刮大风，吹飞某人 2 张手牌，牌会飘着飞出屏幕</li>
-          <li>第 5、10、15…回合足球飞过来砸人，-1 真伤，挡不住</li>
+          <li>第 3、6、9…回合刮大风，吹飞某人 2 张手牌</li>
+          <li>第 5、10、15…回合足球飞来砸 1 真伤；第 6、12、18…回合足球王进场砸 2 真伤，都挡不住</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#E8B34B"></span>排球场</h3>
+        <p>室内排球场，无牌限制，所有卡牌都能正常使用。</p>
+        <ul>
+          <li>按回合算：所有人各行动一次算 1 回合</li>
+          <li>第 3、6、9…回合排球砸中随机一人 1 滴血，不可防御</li>
+          <li>第 6、12、18…回合随机一人被指派去捡球，强制被控一回合</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#E94560"></span>狂轰乱炸</h3>
+        <p>器材仓库混战，本局禁用仓库，牌库只有木凳子、铁架子、掉色垫子、桌上凳子。</p>
+        <ul>
+          <li>每人 50 血，手牌上限 25，低于 10 补满 25</li>
+          <li>第 10 回合后彻底疯狂：全员解控、不能防御也不弹界面，随时出牌无回合制，手牌上限 100</li>
+          <li>疯狂后铁架子、桌凳变 3 物理，垫子变 2 魔法</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#FFCF4B"></span>大秦（停止维护）</h3>
+        <p>六国争霸固定六人单机，不支持联机，本局只开大秦专属仓库。</p>
+        <ul>
+          <li>六单位：钢金甲、火烈鸟、秦军、玩家（玩弓）、农民军、匈奴；匈奴血上限 5、无限复活</li>
+          <li>匈奴出场 3 回合撤退，休整 3 回合满血回归，只打秦军</li>
+          <li>名次按剩余血量排；秦军死后无论输赢至少得 30 五中币</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#4FB3A9"></span>河流战争</h3>
+        <p>战场中间隔着一条河，近战牌扔不过去，只有远程牌能直接打到人。</p>
+        <ul>
+          <li>木弓、发射器能架在岸边，架上之后近战牌能顺着过河</li>
+          <li>回血、摸牌照常；控制牌只有遥控器、广播、物理老师的小棍有效，U盘、硬盘、钓竿尺用不了</li>
+          <li>鲸博鱼能骑着过河，骑上之后隔水只打这个人</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#7C4DFF"></span>三国</h3>
+        <p>固定六人单机，不进仓库，开局先选蜀、魏、吴阵营，各两人一队。</p>
+        <ul>
+          <li>魏 15 血满血，蜀/吴 10 血（上限 15）；一方两人全灭，另一方统一天下</li>
+          <li>牌库为大秦专属牌去掉大秦律法，再加 8 种三国锦囊</li>
+          <li>前 5 回合蜀吴同盟不能互打，第 6 回合同盟解除；统一后转晋，被灭方以诸侯身份复活</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#A9825F"></span>大会议室</h3>
+        <p>牌库只有清洁用品十一种，人数和血量按经典来，正常开仓库。</p>
+        <ul>
+          <li>抹布能擦桌子 3 次，擦满变成屎一样的抹布</li>
+          <li>每 4 回合老师查岗：上回合没擦桌子的人扣 2 血并被控一回合</li>
+          <li>攻击别人 25% 概率被当场发现，攻击作废自己被控；第 10 回合起闷热，全员攻击 -1</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3><span class="dot" style="background:#9AA6B8"></span>自定义（实验室）</h3>
+        <p>人数、血量、手牌上限、开局发牌、牌库、能不能开仓库、每几回合掉几血，全在实验室自己填。</p>
+        <ul>
+          <li>主菜单选「自定义」进对局，用的是实验室里「设为当前」的那套模式</li>
+          <li>自制模式可以带自己画的牌（整合包），规则和牌都跟着整合包走</li>
+          <li>联机不认自定义模式</li>
         </ul>
       </div>
     </div>
@@ -475,7 +537,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>系统要求</b><span>iOS 13.0 及以上（SwiftUI 的下限，iOS 12 及更早装不上）</span></div>
         <div class="row"><b>应用标识</b><span>com.wuzhong.zhuangbeipai · 1.0 (1)</span></div>
         <div class="row"><b>性质</b><span>半成品：能开局打到结算，界面还在按安卓逐项对齐，别当正式版用</span></div>
-        <div class="row"><b>已经有了</b><span style="text-align:left;line-height:1.75">启动动画与主菜单（左列功能列、扇形牌、模式条）、选择对战人数（AI 难度 简单/普通/困难、2–6 人、大秦固定六人、三国选阵营）、对局（对手行、战场牌、手牌、仓库、暂停、训练场、结算）、市场三栏、设置、图鉴、段位与升段动画；274 张牌贴图全在，横屏锁死、不跟设备旋转</span></div>
+        <div class="row"><b>已经有了</b><span style="text-align:left;line-height:1.75">启动动画与主菜单（左列功能列、扇形牌、模式条）、选择对战人数（AI 难度 简单/普通/困难、2–6 人、大秦固定六人、三国选阵营）、对局（对手行、战场牌、手牌、仓库、暂停、训练场、结算）、市场三栏、设置、图鉴、段位与升段动画；273 张牌贴图全在，横屏锁死、不跟设备旋转</span></div>
         <div class="row"><b>已知问题</b><span style="text-align:left;line-height:1.75">包是未签名的，必须自己用 Apple ID 重签才能装（Sideloadly / AltStore），免费账号 7 天到期要重签、一年最多 3 台设备、同时最多 3 个自签应用；个别机型上仍可能出现版面异常，反馈时请带上机型和当时的模式</span></div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
           <a class="btn-secondary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S9Bpb5Zago5YnbxTbxBcZ1dPn4g" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-ios-1.0.ipa" download style="width:100%;justify-content:center">下载 iOS 半成品 IPA <span>.ipa · 19.4 MB</span></a>
@@ -488,7 +550,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>运行环境</b><span>deb 内置 JRE 8；tar.gz 用系统 Java 8+</span></div>
         <div class="row"><b>架构</b><span>x86_64 / arm64 通用</span></div>
         <div class="row"><b>低配优化</b><span>内存封顶 256m、串行 GC、软件渲染</span></div>
-        <div class="row"><b>玩法</b><span>与安卓 / Windows 版同号同内容：204 张牌、极寒/操场草坪/排球场/狂轰乱炸/大秦/河流战争七种玩法、加牌弹窗短「完成」、禁止抽音魔法判定、AI 头像，不联网可单机</span></div>
+        <div class="row"><b>玩法</b><span>与安卓 / Windows 版同号同内容：273 张牌、经典/极寒/操场草坪/排球场/狂轰乱炸/大秦/河流战争/三国/大会议室/自定义十种玩法、加牌弹窗短「完成」、禁止抽音魔法判定、AI 头像，不联网可单机</span></div>
         <div class="linux-grid">
           <a class="btn-secondary" href="https://pan.quark.cn/s/47c585d1bc0a" target="_blank" rel="noopener">Debian / Ubuntu · amd64 <span>.deb · 50.1 MB</span></a>
           <a class="btn-secondary" href="https://pan.quark.cn/s/47c585d1bc0a" target="_blank" rel="noopener">Debian / Ubuntu · arm64 <span>.deb · 49.3 MB</span></a>
