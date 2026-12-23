@@ -168,6 +168,11 @@ section{padding:40px 0;border-top:1px solid var(--line)}
 .hist-row a:hover{border-color:var(--rose);color:var(--rose)}
 .hist-row .dead{color:#6f6862;font-size:12px;border:1px dashed rgba(245,239,230,.16);padding:6px 12px;border-radius:2px;white-space:nowrap}
 .hist-note{color:var(--slate);font-size:12px;margin-top:12px;line-height:1.7}
+.hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hist-head h3{margin:0}
+.hist-toggle{border:1px solid var(--line);background:none;color:var(--paper);font-size:13px;font-weight:600;padding:7px 14px;border-radius:2px;cursor:pointer;font-family:inherit}
+.hist-toggle:hover{border-color:var(--rose);color:var(--rose)}
+.hist-body.collapsed{display:none}
 
 /* FAQ */
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
@@ -488,7 +493,11 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <p class="hist-note">打出来沿线剪开就是实体牌，能直接和游戏里那套牌对着打。</p>
       </div>
       <div class="dl-card history">
-        <h3>历史版本（全部留存安装包）</h3>
+        <div class="hist-head">
+          <h3>历史版本（全部留存安装包）</h3>
+          <button type="button" class="hist-toggle" id="histToggle" aria-expanded="false">展开全部 ▾</button>
+        </div>
+        <div class="hist-body collapsed" id="histBody">
         <div class="hist-group">
           <b>安卓 · 原生版主线 <span class="pkg">wz.card.com</span></b>
           <div class="hist-row"><span class="ver">2.1.5</span><span class="sz">13.4 MB · versionCode 62 · 五中战旗装备复活一次+永久伤害+1；语文老师帽子永久物防挨打不掉；团刊市场下架；铁实心球砸碎一切防御牌（含路障）；修复局内退出回不到主菜单、补齐状态标签、进对局入场动画</span><a href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Amn9bJnVhoarOBxYJSIc9nX8nQg" download>下载</a></div>
@@ -892,6 +901,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
           <div class="hist-row"><span class="ver">1.0</span><span class="sz">48.5 MB · x86_64 .rpm</span><span class="dead">链接已过期</span></div>
           <div class="hist-row"><span class="ver">1.0</span><span class="sz">8.6 MB · noarch .tar.gz，需系统 Java</span><span class="dead">链接已过期</span></div>
         </div>
+        </div>
         <p class="hist-note">上面三张卡片是最新版。这里列出所有留存下来的历史安装包：旧版本保留早期规则问题，日常游玩建议装最新版；不同安卓分支包名不同，可各自独立安装；高版本覆盖到低版本被拒时，先卸载当前版本再装。早期内部调试包（debug）和中途丢失的 1.8.4 没有留存安装包，未列入。</p>
       </div>
       <div style="grid-column:1/-1">
@@ -972,6 +982,17 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
       t.scrollIntoView({behavior:'smooth', block:'start'});
     });
   });
+
+  // 历史版本 展开/收起
+  var histToggle = document.getElementById('histToggle');
+  var histBody = document.getElementById('histBody');
+  if(histToggle && histBody){
+    histToggle.addEventListener('click', function(){
+      var collapsed = histBody.classList.toggle('collapsed');
+      histToggle.setAttribute('aria-expanded', String(!collapsed));
+      histToggle.textContent = collapsed ? '展开全部 ▾' : '收起 ▴';
+    });
+  }
 })();
 </script>
 <script>
