@@ -10,6 +10,8 @@
 <meta property="og:title" content="五中装备牌 · 校园卡牌对战游戏">
 <meta property="og:description" content="学生自制校园卡牌对战游戏，274 张手绘牌，七种玩法，安卓/Windows/Linux/iOS 直接下载。">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://wzcard.fun/">
+<link rel="canonical" href="https://wzcard.fun/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230F0F1A'/%3E%3Crect x='6' y='4' width='16' height='24' rx='2' fill='%23E94560'/%3E%3Crect x='12' y='8' width='16' height='24' rx='2' fill='%23F5EFE6'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -174,6 +176,21 @@ section{padding:40px 0;border-top:1px solid var(--line)}
 .hist-toggle:hover{border-color:var(--rose);color:var(--rose)}
 .hist-body.collapsed{display:none}
 
+/* 下载方式选择弹窗 */
+.dl-mask{position:fixed;inset:0;background:rgba(8,8,14,.66);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+.dl-mask.open{display:flex}
+.dl-modal{width:100%;max-width:420px;background:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:22px 20px}
+.dl-modal h3{margin:0 0 4px;font-size:17px}
+.dl-modal .dl-sub{color:var(--slate);font-size:12.5px;margin:0 0 16px}
+.dl-opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;padding:14px 14px;margin-bottom:10px;text-decoration:none;color:var(--paper)}
+.dl-opt:last-child{margin-bottom:0}
+.dl-opt:hover{border-color:var(--rose)}
+.dl-opt .dl-ic{flex:0 0 auto;width:34px;height:34px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.dl-opt b{display:block;font-size:14.5px;margin-bottom:2px}
+.dl-opt span{color:var(--slate);font-size:12px;line-height:1.6}
+.dl-close{margin-top:14px;width:100%;background:none;border:1px solid var(--line);color:var(--slate);padding:9px 0;border-radius:2px;cursor:pointer;font-family:inherit;font-size:13px}
+.dl-close:hover{color:var(--paper);border-color:var(--paper)}
+
 /* FAQ */
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
 .faq summary{cursor:pointer;font-weight:500;font-size:15px;list-style:none;display:flex;gap:10px;align-items:baseline}
@@ -214,7 +231,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
       <a href="#download">下载</a>
       <a href="#ios">iOS</a>
     </nav>
-    <a class="top-dl" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ETq2bFHsPoxoQ3xs0yicqbFrnET" download>下载 APK</a>
+    <a class="top-dl dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ETq2bFHsPoxoQ3xs0yicqbFrnET" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-android-2.1.5.apk" download>下载 APK</a>
   </div>
 </header>
 
@@ -227,10 +244,10 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
       <h1>五中<em>装备牌</em></h1>
       <p class="lede">垃圾桶盖、实心球、百岁山、红笔、铲车——学校里能抓到的东西，全被画成了牌。桌上摊开一堆，谁先把对手的十点血打空，谁就是校园里的老大。</p>
       <div class="cta-row">
-        <a class="btn-primary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ETq2bFHsPoxoQ3xs0yicqbFrnET" download>安卓正式版 <span>APK · 2.1.5</span></a>
-        <a class="btn-secondary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NJFbbTp0loVlagxJg0PcOJeFnyg" download>安卓测试版 <span>BETA · 2.3.174-beta</span></a>
-        <a class="btn-secondary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y095bKJanovKuVx4bx6czxGNnBc" download>Windows 版 <span>EXE · 2.3.170</span></a>
-        <a class="btn-secondary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S9Bpb5Zago5YnbxTbxBcZ1dPn4g" download>iOS 半成品 <span>IPA · 需自签</span></a>
+        <a class="btn-primary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ETq2bFHsPoxoQ3xs0yicqbFrnET" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-android-2.1.5.apk" download>安卓正式版 <span>APK · 2.1.5</span></a>
+        <a class="btn-secondary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NJFbbTp0loVlagxJg0PcOJeFnyg" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-android-beta-2.3.174.apk" download>安卓测试版 <span>BETA · 2.3.174-beta</span></a>
+        <a class="btn-secondary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y095bKJanovKuVx4bx6czxGNnBc" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-windows-2.3.170.exe" download>Windows 版 <span>EXE · 2.3.170</span></a>
+        <a class="btn-secondary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S9Bpb5Zago5YnbxTbxBcZ1dPn4g" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-ios-1.0.ipa" download>iOS 半成品 <span>IPA · 需自签</span></a>
         <a class="btn-secondary" href="#print">纸质打印版 <span>DOCX · 18 MB</span></a>
         <a class="btn-secondary" href="https://pan.quark.cn/s/47c585d1bc0a" target="_blank" rel="noopener">网盘下载（夸克）</a>
       </div>
@@ -422,7 +439,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>本版内容</b><span style="text-align:left;line-height:1.75">2.1.5：五中战旗改成装备——本局首次死亡满血复活一次，另附永久伤害+1（不会消失）；语文老师的帽子改成永久物防装备，物理防御+1、受物理攻击不消失、一直保留；团刊在市场买不到；铁实心球无视一切防御牌，路障这类防御牌也当场被砸碎、伤害打满。同时修复局内退出按钮回不到主菜单的问题，补齐晋/诸侯、冻手、集火、练肌肉、复活等状态标签，进对局带安卓同款入场动画；另修选择攻击目标弹窗头像只露一角（位图被按屏幕密度二次放大，改为按矩形精确绘制）；铁实心球改成一局 1% 概率发到、整局最多一张。</span></div>
         <div class="row"><b>更新方式</b><span>直接覆盖安装</span></div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-          <a class="btn-primary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ETq2bFHsPoxoQ3xs0yicqbFrnET" download style="width:100%;justify-content:center">下载 APK <span>2.1.5</span></a>
+          <a class="btn-primary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ETq2bFHsPoxoQ3xs0yicqbFrnET" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-android-2.1.5.apk" download style="width:100%;justify-content:center">下载 APK <span>2.1.5</span></a>
           <a class="btn-secondary" href="https://pan.quark.cn/s/47c585d1bc0a" target="_blank" rel="noopener" style="width:100%;justify-content:center;flex-direction:column;gap:5px;padding:14px 10px">网盘下载（夸克 2.0）<span>直链打不开时走这里</span></a>
         </div>
       </div>
@@ -436,7 +453,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>本版内容</b><span style="text-align:left;line-height:1.75">本次刷新与安卓 2.1.5 同口径：五中战旗装备复活一次+永久伤害+1；语文老师的帽子永久物防、挨打不掉；团刊市场买不到；铁实心球砸碎一切防御牌（含路障）。2.3.170：超级棉手套在市场上五中币买不到，只能拿 1 个团刊换 1 张，兑换不花五中币，仓库没团刊就换不动；卖出固定 95 五中币。2.3.169：卖到 0 张的牌当场从列表消失，不留灰格、不占位，卖完选中接回原来那一格；列表不再跳回最顶，还停在刚翻到的那一屏。2.3.168：广播控制器控人时放的《运动员进行曲》换成新版（电脑版与安卓同一条音频）。2.3.167：卖完牌不回顶。2.3.166：烈焰鸟、蓝精灵、铁管生各用自己头像。</span></div>
         <div class="row"><b>低配优化</b><span>关硬件加速、内存封顶 256m</span></div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-          <a class="btn-primary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y095bKJanovKuVx4bx6czxGNnBc" download style="width:100%;justify-content:center">下载 Windows 版 <span>EXE · 2.3.170</span></a>
+          <a class="btn-primary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y095bKJanovKuVx4bx6czxGNnBc" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-windows-2.3.170.exe" download style="width:100%;justify-content:center">下载 Windows 版 <span>EXE · 2.3.170</span></a>
         </div>
       </div>
       <div class="dl-card beta">
@@ -448,7 +465,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>本版内容</b><span style="text-align:left;line-height:1.75">2.3.174：修选择攻击目标弹窗头像只露一角（位图按屏幕密度又被放大 3 倍，改成按矩形精确绘制）；铁实心球改成一局只有 1% 概率发到、整局最多一张；超级棉手套五中币买不到，只能拿 1 个团刊换 1 张，兑换不花五中币，没团刊按钮写「仓库里没有团刊」；卖出固定 95 五中币。2.3.173：市场中间的网格不再用系统表格控件，改成自己管滚动——卖完牌、点一张牌看详情、买牌、仓库提取，位置都由它自己记着，不会再被弹回最顶；卖到 0 张的牌当场从列表消失，不留灰格。2.3.172：点牌只重画选中框。2.3.171：广播控制器音乐换成新版《运动员进行曲》。（之前几版改成系统表格控件的各种补救——记住首位、逐帧核对——在真机上全都没用，这一版整个换掉。）</span></div>
         <div class="row"><b>与正式版关系</b><span>包名不同，可与正式版共存，存档互不影响</span></div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-          <a class="btn-secondary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NJFbbTp0loVlagxJg0PcOJeFnyg" download style="width:100%;justify-content:center;border-color:rgba(93,173,226,.55);color:#9FD0F0">下载测试版 APK <span>2.3.174-beta</span></a>
+          <a class="btn-secondary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NJFbbTp0loVlagxJg0PcOJeFnyg" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-android-beta-2.3.174.apk" download style="width:100%;justify-content:center;border-color:rgba(93,173,226,.55);color:#9FD0F0">下载测试版 APK <span>2.3.174-beta</span></a>
         </div>
         <p class="beta-note">测试版用来先试新功能，可能不如正式版稳定。桌面上显示为「五中装备牌·测试」，可以跟正式版一起装。</p>
       </div>
@@ -461,7 +478,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>已经有了</b><span style="text-align:left;line-height:1.75">启动动画与主菜单（左列功能列、扇形牌、模式条）、选择对战人数（AI 难度 简单/普通/困难、2–6 人、大秦固定六人、三国选阵营）、对局（对手行、战场牌、手牌、仓库、暂停、训练场、结算）、市场三栏、设置、图鉴、段位与升段动画；274 张牌贴图全在，横屏锁死、不跟设备旋转</span></div>
         <div class="row"><b>已知问题</b><span style="text-align:left;line-height:1.75">包是未签名的，必须自己用 Apple ID 重签才能装（Sideloadly / AltStore），免费账号 7 天到期要重签、一年最多 3 台设备、同时最多 3 个自签应用；个别机型上仍可能出现版面异常，反馈时请带上机型和当时的模式</span></div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-          <a class="btn-secondary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S9Bpb5Zago5YnbxTbxBcZ1dPn4g" download style="width:100%;justify-content:center">下载 iOS 半成品 IPA <span>.ipa · 19.4 MB</span></a>
+          <a class="btn-secondary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S9Bpb5Zago5YnbxTbxBcZ1dPn4g" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-ios-1.0.ipa" download style="width:100%;justify-content:center">下载 iOS 半成品 IPA <span>.ipa · 19.4 MB</span></a>
         </div>
         <p class="beta-note">iOS 版是原生 Swift / SwiftUI，不是网页套壳。装之前先确认手机在 iOS 13 以上；不会自签的话先别下，下了也打不开。</p>
       </div>
@@ -488,7 +505,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
         <div class="row"><b>排版</b><span>A4 一页 4 列 4 行，牌与牌零间隙，黑色细框即裁剪线</span></div>
         <div class="row"><b>打印建议</b><span>纸张选 A4，缩放选「实际大小 / 100%」，不要勾「适应页面」</span></div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-          <a class="btn-primary" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GSLZbGxeDoZE9uxLDlNc2pMqnbf" download style="width:100%;justify-content:center">下载四代牌纸质打印版 <span>.docx · 18 MB</span></a>
+          <a class="btn-primary dl-pick" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GSLZbGxeDoZE9uxLDlNc2pMqnbf" data-backup="https://github.com/ZhangMingzr/wuzhong-card/releases/download/site-20261224/wuzhong-paper-cards.docx" download style="width:100%;justify-content:center">下载四代牌纸质打印版 <span>.docx · 18 MB</span></a>
         </div>
         <p class="hist-note">打出来沿线剪开就是实体牌，能直接和游戏里那套牌对着打。</p>
       </div>
@@ -949,6 +966,22 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
     </details>
   </section>
 
+  <!-- 下载方式选择弹窗 -->
+  <div class="dl-mask" id="dlMask" aria-hidden="true">
+    <div class="dl-modal" role="dialog" aria-modal="true">
+      <h3>选择下载方式</h3>
+      <p class="dl-sub">直链走国内 CDN 速度快；备用链接在 GitHub 永久保存，直链打不开时用。</p>
+      <a class="dl-opt" id="dlOptDirect" href="#">
+        <span class="dl-ic">⚡</span>
+        <span><b>直链下载</b><span>国内 CDN，速度快</span></span>
+      </a>
+      <a class="dl-opt" id="dlOptBackup" href="#">
+        <span class="dl-ic">★</span>
+        <span><b>备用链接（GitHub 永久）</b><span>仓库在就在，直链失效时用这个</span></span>
+      </a>
+      <button type="button" class="dl-close" id="dlClose">关闭</button>
+    </div>
+  </div>
 </main>
 
 <footer>
@@ -992,6 +1025,33 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--slate);f
       histToggle.setAttribute('aria-expanded', String(!collapsed));
       histToggle.textContent = collapsed ? '展开全部 ▾' : '收起 ▴';
     });
+  }
+
+  // 下载方式选择弹窗
+  var dlMask = document.getElementById('dlMask');
+  var dlOptDirect = document.getElementById('dlOptDirect');
+  var dlOptBackup = document.getElementById('dlOptBackup');
+  var dlClose = document.getElementById('dlClose');
+  if(dlMask && dlOptDirect && dlOptBackup && dlClose){
+    function closePick(){
+      dlMask.classList.remove('open');
+      dlMask.setAttribute('aria-hidden','true');
+    }
+    document.querySelectorAll('.dl-pick').forEach(function(btn){
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        var direct = btn.getAttribute('href');
+        var backup = btn.getAttribute('data-backup') || '';
+        dlOptDirect.href = direct;
+        if(backup){ dlOptBackup.href = backup; dlOptBackup.style.display = 'flex'; }
+        else { dlOptBackup.style.display = 'none'; }
+        dlMask.classList.add('open');
+        dlMask.setAttribute('aria-hidden','false');
+      });
+    });
+    dlClose.addEventListener('click', closePick);
+    dlMask.addEventListener('click', function(e){ if(e.target === dlMask) closePick(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closePick(); });
   }
 })();
 </script>
