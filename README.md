@@ -2,6 +2,8 @@
 
 学生自制的校园题材卡牌对战游戏，原生开发，非网页套壳。仓库包含 **安卓（Java 原生）**、**Windows / PC（Java Swing 原生）** 两端源码与官方官网静态页。
 
+- 仓库：https://github.com/ZhangMingzr/wuzhong-card
+- 官网备用站（GitHub Pages）：https://zhangmingzr.github.io/wzcard-site/
 - 安卓端：Android SDK 原生 Java，手写 View / Canvas 界面
 - PC 端：Java 8 字节码 + Swing / Java2D，无浏览器组件
 - 官网：纯静态 HTML（`site/`）
