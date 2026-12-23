@@ -1,0 +1,27 @@
+# 构建产物
+android/app/build/
+android/.gradle/
+android/build/
+android/.idea/
+android/local.properties
+android/app/my.keystore
+android/安卓测试版/
+
+pc/build/
+pc/.wtest/out/
+pc/wuzhong.jar
+pc/ui-shot/
+pc/src.bak-sync151/
+pc/installer/root/jre/
+pc/installer/root/wuzhong.jar
+pc/installer/*.exe
+pc/zulu-jre-full-xp.zip
+
+# 运行时存档
+*.properties
+!pc/MANIFEST.MF
+save.properties
+
+# 系统
+.DS_Store
+Thumbs.db

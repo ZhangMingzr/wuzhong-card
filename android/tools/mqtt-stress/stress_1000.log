@@ -1,0 +1,459 @@
+[FULL_NOT_DIRECTED] A 收到了别人的 full
+[MSG_LOSS] round 0 g0_2 missing end from g0_1
+[MSG_LOSS] round 0 g0_0 missing end from g0_2
+[MSG_LOSS] round 0 host missing end from g0_3
+[MSG_LOSS] round 0 host missing end from g0_4
+[MSG_LOSS] round 0 state missing g0_0
+[HOSTGONE_MISS] round 0 guest g0_0
+[START_LOST] round 1 guest g1_0
+[MSG_LOSS] round 1 host missing end from g1_3
+[MSG_LOSS] round 1 g1_1 missing play from g1_0
+[WELCOME_LOST] round 2 guest g2_3
+[START_LOST] round 2 guest g2_0
+[MSG_LOSS] round 2 host missing end from g2_1
+[MSG_LOSS] round 2 host missing end from g2_3
+[MSG_LOSS] round 2 g2_1 missing end from g2_3
+[MSG_LOSS] round 2 g2_1 missing play from g2_0
+[START_LOST] round 3 guest g3_0
+[WELCOME_LOST] round 4 guest g4_0
+[START_LOST] round 5 guest g5_0
+[MSG_LOSS] round 6 host missing end from g6_0
+[MSG_LOSS] round 6 g6_0 missing end from g6_1
+[MSG_LOSS] round 8 host missing end from g8_0
+[MSG_LOSS] round 8 g8_1 missing play from g8_0
+[START_LOST] round 9 guest g9_1
+[MSG_LOSS] round 9 g9_1 missing play from g9_0
+[WELCOME_LOST] round 10 guest g10_4
+[MSG_LOSS] round 10 host missing end from g10_0
+[MSG_LOSS] round 10 host missing end from g10_1
+[MSG_LOSS] round 10 g10_0 missing end from g10_3
+[MSG_LOSS] round 10 host missing end from g10_4
+[MSG_LOSS] round 10 g10_1 missing play from g10_0
+[MSG_LOSS] round 10 state missing g10_0
+[START_LOST] round 11 guest g11_4
+[MSG_LOSS] round 11 state missing g11_0
+[MSG_LOSS] round 12 host missing end from g12_2
+[MSG_LOSS] round 12 state missing g12_0
+[WELCOME_LOST] round 13 guest g13_3
+[MSG_LOSS] round 13 host missing end from g13_2
+[START_LOST] round 14 guest g14_0
+[START_LOST] round 15 guest g15_0
+[MSG_LOSS] round 15 host missing end from g15_0
+[MSG_LOSS] round 15 g15_3 missing end from g15_1
+[MSG_LOSS] round 15 host missing end from g15_2
+[MSG_LOSS] round 15 g15_3 missing end from g15_2
+[MSG_LOSS] round 15 host missing end from g15_3
+[MSG_LOSS] round 15 host missing end from g15_4
+[MSG_LOSS] round 16 host missing end from g16_1
+[MSG_LOSS] round 16 host missing end from g16_2
+[WELCOME_LOST] round 17 guest g17_0
+[ROSTER_MISMATCH] round 17 final roster missing g17_0
+[MSG_LOSS] round 17 host missing end from g17_0
+[MSG_LOSS] round 18 host missing end from g18_1
+[MSG_LOSS] round 18 state missing g18_1
+[START_LOST] round 19 guest g19_0
+[START_LOST] round 19 guest g19_1
+[START_LOST] round 19 guest g19_2
+[START_LOST] round 19 guest g19_3
+[START_LOST] round 19 guest g19_4
+[MSG_LOSS] round 19 g19_4 missing end from g19_0
+[MSG_LOSS] round 19 host missing end from g19_1
+[MSG_LOSS] round 19 host missing end from g19_2
+[WELCOME_LOST] round 20 guest g20_0
+[ROSTER_MISMATCH] round 20 final roster missing g20_0
+[START_LOST] round 20 guest g20_0
+[MSG_LOSS] round 20 host missing end from g20_0
+[MSG_LOSS] round 21 g21_0 missing end from g21_1
+[MSG_LOSS] round 21 state missing g21_0
+[WELCOME_LOST] round 22 guest g22_3
+[START_LOST] round 22 guest g22_0
+[MSG_LOSS] round 22 state missing g22_0
+[WELCOME_LOST] round 23 guest g23_4
+[START_LOST] round 23 guest g23_0
+[MSG_LOSS] round 23 host missing end from g23_3
+[MSG_LOSS] round 23 g23_1 missing end from g23_3
+[START_LOST] round 24 guest g24_2
+[MSG_LOSS] round 24 host missing end from g24_0
+[MSG_LOSS] round 24 host missing end from g24_1
+[MSG_LOSS] round 24 g24_0 missing end from g24_3
+[START_LOST] round 25 guest g25_0
+[MSG_LOSS] round 25 host missing end from g25_0
+[MSG_LOSS] round 25 host missing end from g25_1
+[MSG_LOSS] round 26 state missing g26_0
+[MSG_LOSS] round 27 g27_0 missing end from g27_1
+[MSG_LOSS] round 27 host missing end from g27_2
+[START_LOST] round 28 guest g28_0
+[START_LOST] round 28 guest g28_1
+[MSG_LOSS] round 28 host missing end from g28_2
+[WELCOME_LOST] round 29 guest g29_0
+[ROSTER_MISMATCH] round 29 final roster missing g29_0
+[START_LOST] round 29 guest g29_0
+[MSG_LOSS] round 29 host missing end from g29_0
+[MSG_LOSS] round 30 host missing end from g30_0
+[MSG_LOSS] round 30 g30_0 missing end from g30_1
+[MSG_LOSS] round 30 state missing g30_0
+[MSG_LOSS] round 31 host missing end from g31_2
+[MSG_LOSS] round 31 g31_1 missing play from g31_0
+[MSG_LOSS] round 32 state missing g32_0
+[MSG_LOSS] round 32 state missing g32_1
+[MSG_LOSS] round 33 host missing end from g33_1
+[MSG_LOSS] round 33 g33_2 missing end from g33_1
+[MSG_LOSS] round 33 left notice missing g33_1
+[START_LOST] round 34 guest g34_3
+[MSG_LOSS] round 34 g34_4 missing end from g34_3
+[MSG_LOSS] round 34 state missing g34_0
+[MSG_LOSS] round 35 host missing end from g35_2
+[ROSTER_MISMATCH] round 36 final roster missing g36_0
+[MSG_LOSS] round 36 host missing end from g36_1
+[MSG_LOSS] round 36 state missing g36_0
+[MSG_LOSS] round 36 state missing g36_1
+[WELCOME_LOST] round 37 guest g37_0
+[WELCOME_LOST] round 38 guest g38_3
+[ROSTER_MISMATCH] round 38 final roster missing g38_0
+[MSG_LOSS] round 38 host missing end from g38_0
+[MSG_LOSS] round 38 g38_1 missing end from g38_0
+[MSG_LOSS] round 38 host missing end from g38_3
+[MSG_LOSS] round 38 g38_1 missing play from g38_0
+[MSG_LOSS] round 39 state missing g39_0
+[START_LOST] round 40 guest g40_0
+[MSG_LOSS] round 40 host missing end from g40_0
+[MSG_LOSS] round 40 g40_1 missing play from g40_0
+[WELCOME_LOST] round 41 guest g41_0
+[MSG_LOSS] round 41 host missing end from g41_0
+[MSG_LOSS] round 43 host missing end from g43_0
+[MSG_LOSS] round 43 host missing end from g43_3
+[MSG_LOSS] round 43 state missing g43_0
+[MSG_LOSS] round 43 state missing g43_3
+[MSG_LOSS] round 44 host missing end from g44_0
+[MSG_LOSS] round 44 state missing g44_0
+[WELCOME_LOST] round 45 guest g45_0
+[ROSTER_MISMATCH] round 45 final roster missing g45_0
+[START_LOST] round 45 guest g45_0
+[MSG_LOSS] round 45 host missing end from g45_0
+[MSG_LOSS] round 45 state missing g45_0
+[MSG_LOSS] round 46 host missing end from g46_0
+[MSG_LOSS] round 46 host missing end from g46_1
+[WELCOME_LOST] round 47 guest g47_1
+[ROSTER_MISMATCH] round 47 final roster missing g47_0
+[MSG_LOSS] round 47 g47_1 missing play from g47_0
+[WELCOME_LOST] round 48 guest g48_0
+[ROSTER_MISMATCH] round 48 final roster missing g48_0
+[ROSTER_MISMATCH] round 48 final roster missing g48_1
+[START_LOST] round 48 guest g48_0
+[MSG_LOSS] round 48 g48_1 missing end from g48_0
+[MSG_LOSS] round 48 host missing end from g48_1
+[MSG_LOSS] round 48 state missing g48_0
+[MSG_LOSS] round 49 host missing end from g49_3
+[MSG_LOSS] round 49 host missing end from g49_4
+[MSG_LOSS] round 50 host missing end from g50_0
+[MSG_LOSS] round 50 host missing end from g50_1
+[MSG_LOSS] round 50 host missing end from g50_3
+[MSG_LOSS] round 50 g50_0 missing end from g50_3
+[MSG_LOSS] round 50 g50_1 missing end from g50_3
+[MSG_LOSS] round 50 host missing end from g50_4
+[MSG_LOSS] round 50 g50_1 missing play from g50_0
+[MSG_LOSS] round 50 g50_2 missing play from g50_0
+[MSG_LOSS] round 51 g51_0 missing end from g51_2
+[ROSTER_MISMATCH] round 52 final roster missing g52_0
+[START_LOST] round 52 guest g52_0
+[MSG_LOSS] round 52 host missing end from g52_0
+[MSG_LOSS] round 52 g52_0 missing end from g52_1
+[START_LOST] round 53 guest g53_0
+[MSG_LOSS] round 53 state missing g53_0
+[MSG_LOSS] round 53 state missing g53_1
+[MSG_LOSS] round 53 state missing g53_2
+[START_LOST] round 55 guest g55_0
+[MSG_LOSS] round 55 host missing end from g55_0
+[MSG_LOSS] round 55 state missing g55_0
+[WELCOME_LOST] round 56 guest g56_0
+[WELCOME_LOST] round 56 guest g56_1
+[ROSTER_MISMATCH] round 56 final roster missing g56_0
+[ROSTER_MISMATCH] round 56 final roster missing g56_1
+[START_LOST] round 56 guest g56_0
+[START_LOST] round 56 guest g56_1
+[MSG_LOSS] round 56 host missing end from g56_0
+[MSG_LOSS] round 56 g56_0 missing end from g56_1
+[MSG_LOSS] round 56 g56_2 missing end from g56_1
+[MSG_LOSS] round 56 g56_3 missing end from g56_1
+[MSG_LOSS] round 56 host missing end from g56_2
+[MSG_LOSS] round 56 state missing g56_0
+[WELCOME_LOST] round 57 guest g57_0
+[WELCOME_LOST] round 57 guest g57_1
+[ROSTER_MISMATCH] round 57 final roster missing g57_0
+[MSG_LOSS] round 57 host missing end from g57_0
+[MSG_LOSS] round 58 host missing end from g58_1
+[MSG_LOSS] round 58 state missing g58_0
+[START_LOST] round 59 guest g59_0
+[WELCOME_LOST] round 61 guest g61_0
+[MSG_LOSS] round 61 state missing g61_0
+[MSG_LOSS] round 62 g62_1 missing play from g62_0
+[MSG_LOSS] round 62 g62_2 missing play from g62_0
+[MSG_LOSS] round 62 g62_3 missing play from g62_0
+[START_LOST] round 63 guest g63_0
+[START_LOST] round 63 guest g63_1
+[START_LOST] round 63 guest g63_2
+[START_LOST] round 63 guest g63_3
+[START_LOST] round 63 guest g63_4
+[MSG_LOSS] round 63 host missing end from g63_2
+[MSG_LOSS] round 63 state missing g63_0
+[WELCOME_LOST] round 64 guest g64_4
+[START_LOST] round 64 guest g64_0
+[MSG_LOSS] round 64 g64_0 missing end from g64_1
+[MSG_LOSS] round 64 host missing end from g64_3
+[MSG_LOSS] round 64 g64_0 missing end from g64_3
+[MSG_LOSS] round 64 state missing g64_0
+[ROSTER_MISMATCH] round 65 final roster missing g65_0
+[START_LOST] round 65 guest g65_0
+[MSG_LOSS] round 65 host missing end from g65_2
+[MSG_LOSS] round 65 g65_0 missing end from g65_2
+[MSG_LOSS] round 65 g65_1 missing end from g65_2
+[MSG_LOSS] round 65 host missing end from g65_3
+[MSG_LOSS] round 65 g65_1 missing play from g65_0
+[MSG_LOSS] round 66 host missing end from g66_0
+[MSG_LOSS] round 66 g66_1 missing play from g66_0
+[WILL_MISS] round 66 guest leave will missing
+[MSG_LOSS] round 67 state missing g67_0
+[WELCOME_LOST] round 68 guest g68_0
+[ROSTER_MISMATCH] round 68 final roster missing g68_0
+[ROSTER_MISMATCH] round 68 final roster missing g68_1
+[ROSTER_MISMATCH] round 68 final roster missing g68_2
+[ROSTER_MISMATCH] round 68 final roster missing g68_3
+[MSG_LOSS] round 68 host missing end from g68_1
+[MSG_LOSS] round 68 g68_2 missing end from g68_1
+[MSG_LOSS] round 68 host missing end from g68_2
+[MSG_LOSS] round 68 host missing end from g68_3
+[MSG_LOSS] round 68 g68_1 missing play from g68_0
+[WELCOME_LOST] round 69 guest g69_0
+[MSG_LOSS] round 71 host missing end from g71_0
+[MSG_LOSS] round 71 g71_1 missing play from g71_0
+[MSG_LOSS] round 72 host missing end from g72_3
+[MSG_LOSS] round 72 g72_1 missing play from g72_0
+[MSG_LOSS] round 72 state missing g72_0
+[WELCOME_LOST] round 73 guest g73_0
+[MSG_LOSS] round 73 host missing end from g73_0
+[MSG_LOSS] round 73 state missing g73_0
+[MSG_LOSS] round 74 host missing end from g74_0
+[WELCOME_LOST] round 75 guest g75_0
+[MSG_LOSS] round 76 host missing end from g76_2
+[MSG_LOSS] round 76 g76_0 missing end from g76_2
+[MSG_LOSS] round 76 g76_1 missing end from g76_2
+[MSG_LOSS] round 76 g76_3 missing end from g76_2
+[MSG_LOSS] round 76 g76_4 missing end from g76_2
+[MSG_LOSS] round 76 host missing end from g76_3
+[WELCOME_LOST] round 77 guest g77_0
+[MSG_LOSS] round 77 host missing end from g77_0
+[MSG_LOSS] round 77 state missing g77_0
+[WILL_MISS] round 77 guest leave will missing
+[WELCOME_LOST] round 78 guest g78_0
+[WELCOME_LOST] round 78 guest g78_1
+[ROSTER_MISMATCH] round 78 final roster missing g78_0
+[ROSTER_MISMATCH] round 78 final roster missing g78_1
+[MSG_LOSS] round 78 host missing end from g78_0
+[MSG_LOSS] round 78 g78_1 missing play from g78_0
+[MSG_LOSS] round 78 state missing g78_0
+[MSG_LOSS] round 78 state missing g78_1
+[MSG_LOSS] round 80 host missing end from g80_1
+[MSG_LOSS] round 80 g80_0 missing end from g80_1
+[MSG_LOSS] round 80 g80_3 missing end from g80_2
+[MSG_LOSS] round 80 host missing end from g80_4
+[MSG_LOSS] round 80 g80_0 missing end from g80_4
+[MSG_LOSS] round 80 g80_1 missing play from g80_0
+[MSG_LOSS] round 81 host missing end from g81_0
+[START_LOST] round 82 guest g82_0
+[MSG_LOSS] round 82 host missing end from g82_0
+[MSG_LOSS] round 82 state missing g82_0
+[WELCOME_LOST] round 83 guest g83_0
+[ROSTER_MISMATCH] round 83 final roster missing g83_0
+[MSG_LOSS] round 83 state missing g83_0
+[WELCOME_LOST] round 85 guest g85_1
+[ROSTER_MISMATCH] round 85 final roster missing g85_1
+[MSG_LOSS] round 85 host missing end from g85_1
+[MSG_LOSS] round 85 host missing end from g85_2
+[MSG_LOSS] round 86 host missing end from g86_0
+[MSG_LOSS] round 86 host missing end from g86_1
+[MSG_LOSS] round 86 g86_1 missing play from g86_0
+[MSG_LOSS] round 86 state missing g86_0
+[ROSTER_MISMATCH] round 87 final roster missing g87_0
+[START_LOST] round 87 guest g87_1
+[MSG_LOSS] round 87 g87_1 missing end from g87_0
+[MSG_LOSS] round 87 g87_4 missing end from g87_0
+[MSG_LOSS] round 87 g87_0 missing end from g87_2
+[MSG_LOSS] round 87 g87_0 missing end from g87_3
+[MSG_LOSS] round 87 host missing end from g87_4
+[MSG_LOSS] round 87 g87_0 missing end from g87_4
+[MSG_LOSS] round 87 state missing g87_0
+[START_LOST] round 88 guest g88_0
+[MSG_LOSS] round 88 host missing end from g88_1
+[MSG_LOSS] round 88 g88_1 missing play from g88_0
+[MSG_LOSS] round 88 state missing g88_0
+[MSG_LOSS] round 88 left notice missing g88_2
+[START_LOST] round 89 guest g89_0
+[START_LOST] round 89 guest g89_1
+[START_LOST] round 89 guest g89_2
+[START_LOST] round 89 guest g89_3
+[START_LOST] round 89 guest g89_4
+[MSG_LOSS] round 89 host missing end from g89_2
+[MSG_LOSS] round 89 host missing end from g89_4
+[MSG_LOSS] round 89 state missing g89_0
+[MSG_LOSS] round 90 host missing end from g90_0
+[MSG_LOSS] round 90 state missing g90_0
+[START_LOST] round 91 guest g91_0
+[START_LOST] round 91 guest g91_1
+[START_LOST] round 91 guest g91_2
+[START_LOST] round 91 guest g91_3
+[START_LOST] round 91 guest g91_4
+[MSG_LOSS] round 91 host missing end from g91_0
+[MSG_LOSS] round 91 host missing end from g91_2
+[START_LOST] round 92 guest g92_3
+[MSG_LOSS] round 92 g92_2 missing end from g92_0
+[MSG_LOSS] round 92 g92_2 missing end from g92_1
+[MSG_LOSS] round 92 host missing end from g92_2
+[MSG_LOSS] round 92 state missing g92_0
+[MSG_LOSS] round 93 host missing end from g93_0
+[START_LOST] round 96 guest g96_0
+[MSG_LOSS] round 96 state missing g96_0
+[MSG_LOSS] round 97 host missing end from g97_1
+[MSG_LOSS] round 97 host missing end from g97_2
+[MSG_LOSS] round 97 state missing g97_0
+[WELCOME_LOST] round 98 guest g98_2
+[MSG_LOSS] round 98 host missing end from g98_1
+[MSG_LOSS] round 98 host missing end from g98_3
+[MSG_LOSS] round 98 state missing g98_0
+[MSG_LOSS] round 99 host missing end from g99_0
+[MSG_LOSS] round 99 host missing end from g99_1
+[MSG_LOSS] round 99 g99_0 missing end from g99_1
+[MSG_LOSS] round 99 g99_2 missing end from g99_1
+[MSG_LOSS] round 99 host missing end from g99_3
+...已跑 100 轮
+[ROSTER_MISMATCH] round 100 final roster missing g100_1
+[MSG_LOSS] round 100 state missing g100_0
+[MSG_LOSS] round 100 state missing g100_1
+[MSG_LOSS] round 101 host missing end from g101_2
+[MSG_LOSS] round 101 host missing end from g101_3
+[START_LOST] round 102 guest g102_0
+[MSG_LOSS] round 102 host missing end from g102_0
+[MSG_LOSS] round 102 g102_1 missing play from g102_0
+[MSG_LOSS] round 102 state missing g102_0
+[MSG_LOSS] round 103 host missing end from g103_0
+[MSG_LOSS] round 103 g103_1 missing play from g103_0
+[MSG_LOSS] round 103 state missing g103_0
+[MSG_LOSS] round 104 host missing end from g104_0
+[MSG_LOSS] round 104 host missing end from g104_1
+[MSG_LOSS] round 104 host missing end from g104_2
+[MSG_LOSS] round 104 host missing end from g104_3
+[MSG_LOSS] round 104 state missing g104_0
+[MSG_LOSS] round 105 host missing end from g105_0
+[MSG_LOSS] round 105 host missing end from g105_1
+[MSG_LOSS] round 105 host missing end from g105_2
+[MSG_LOSS] round 105 g105_0 missing end from g105_2
+[MSG_LOSS] round 105 g105_1 missing end from g105_2
+[MSG_LOSS] round 105 state missing g105_0
+[MSG_LOSS] round 106 host missing end from g106_2
+[MSG_LOSS] round 106 g106_4 missing end from g106_3
+[MSG_LOSS] round 107 host missing end from g107_0
+[MSG_LOSS] round 107 host missing end from g107_4
+[MSG_LOSS] round 107 g107_0 missing end from g107_4
+[MSG_LOSS] round 107 g107_1 missing end from g107_4
+[ROSTER_MISMATCH] round 108 final roster missing g108_0
+[START_LOST] round 108 guest g108_0
+[MSG_LOSS] round 108 host missing end from g108_0
+[MSG_LOSS] round 108 host missing end from g108_1
+[MSG_LOSS] round 108 state missing g108_0
+[ROSTER_MISMATCH] round 110 final roster missing g110_0
+[START_LOST] round 110 guest g110_0
+[MSG_LOSS] round 110 host missing end from g110_0
+[MSG_LOSS] round 110 host missing end from g110_3
+[MSG_LOSS] round 110 g110_1 missing play from g110_0
+[MSG_LOSS] round 110 state missing g110_0
+[MSG_LOSS] round 110 state missing g110_1
+[WELCOME_LOST] round 111 guest g111_0
+[ROSTER_MISMATCH] round 111 final roster missing g111_0
+[MSG_LOSS] round 111 host missing end from g111_0
+[MSG_LOSS] round 112 host missing end from g112_2
+[MSG_LOSS] round 113 g113_1 missing end from g113_0
+[MSG_LOSS] round 113 state missing g113_0
+[MSG_LOSS] round 113 state missing g113_1
+[MSG_LOSS] round 115 host missing end from g115_0
+[MSG_LOSS] round 115 state missing g115_0
+[MSG_LOSS] round 116 host missing end from g116_2
+[WELCOME_LOST] round 117 guest g117_2
+[ROSTER_MISMATCH] round 117 final roster missing g117_0
+[START_LOST] round 117 guest g117_0
+[MSG_LOSS] round 117 host missing end from g117_0
+[MSG_LOSS] round 117 host missing end from g117_1
+[MSG_LOSS] round 117 host missing end from g117_2
+[MSG_LOSS] round 117 g117_0 missing end from g117_2
+[MSG_LOSS] round 117 g117_1 missing end from g117_2
+[MSG_LOSS] round 117 state missing g117_0
+[WELCOME_LOST] round 118 guest g118_0
+[ROSTER_MISMATCH] round 118 final roster missing g118_0
+[MSG_LOSS] round 119 host missing end from g119_0
+[MSG_LOSS] round 119 g119_1 missing play from g119_0
+[MSG_LOSS] round 120 host missing end from g120_1
+[MSG_LOSS] round 120 state missing g120_0
+[START_LOST] round 121 guest g121_1
+[MSG_LOSS] round 121 host missing end from g121_1
+[WILL_MISS] round 121 guest leave will missing
+[MSG_LOSS] round 122 host missing end from g122_0
+[MSG_LOSS] round 122 host missing end from g122_2
+[MSG_LOSS] round 122 g122_0 missing end from g122_2
+[MSG_LOSS] round 122 state missing g122_0
+[MSG_LOSS] round 123 host missing end from g123_0
+[MSG_LOSS] round 123 host missing end from g123_1
+[MSG_LOSS] round 123 g123_1 missing play from g123_0
+[MSG_LOSS] round 123 state missing g123_0
+[MSG_LOSS] round 123 state missing g123_1
+[MSG_LOSS] round 124 g124_0 missing end from g124_4
+[MSG_LOSS] round 124 state missing g124_0
+[MSG_LOSS] round 124 state missing g124_1
+[WELCOME_LOST] round 125 guest g125_2
+[ROSTER_MISMATCH] round 125 final roster missing g125_0
+[START_LOST] round 125 guest g125_0
+[START_LOST] round 125 guest g125_1
+[MSG_LOSS] round 125 g125_1 missing end from g125_0
+[MSG_LOSS] round 125 state missing g125_0
+[WELCOME_LOST] round 126 guest g126_0
+[MSG_LOSS] round 126 host missing end from g126_1
+[MSG_LOSS] round 126 g126_1 missing play from g126_0
+[MSG_LOSS] round 126 state missing g126_1
+[WELCOME_LOST] round 127 guest g127_0
+[ROSTER_MISMATCH] round 127 final roster missing g127_0
+[ROSTER_MISMATCH] round 127 final roster missing g127_1
+[ROSTER_MISMATCH] round 127 final roster missing g127_2
+[START_LOST] round 127 guest g127_0
+[START_LOST] round 127 guest g127_1
+[START_LOST] round 127 guest g127_2
+[MSG_LOSS] round 127 host missing end from g127_0
+[MSG_LOSS] round 127 host missing end from g127_1
+[START_LOST] round 128 guest g128_0
+[MSG_LOSS] round 129 host missing end from g129_0
+[MSG_LOSS] round 129 host missing end from g129_1
+[MSG_LOSS] round 129 state missing g129_1
+[MSG_LOSS] round 130 host missing end from g130_0
+[MSG_LOSS] round 130 host missing end from g130_1
+[START_LOST] round 131 guest g131_0
+[MSG_LOSS] round 131 state missing g131_0
+[MSG_LOSS] round 132 host missing end from g132_0
+[MSG_LOSS] round 132 host missing end from g132_3
+[MSG_LOSS] round 132 g132_0 missing end from g132_3
+[MSG_LOSS] round 132 g132_1 missing end from g132_3
+[MSG_LOSS] round 132 host missing end from g132_4
+[MSG_LOSS] round 132 g132_0 missing end from g132_4
+[ROSTER_MISMATCH] round 133 final roster missing g133_0
+[MSG_LOSS] round 133 host missing end from g133_0
+[MSG_LOSS] round 133 host missing end from g133_1
+[MSG_LOSS] round 133 host missing end from g133_3
+[MSG_LOSS] round 134 g134_0 missing end from g134_1
+[MSG_LOSS] round 134 host missing end from g134_2
+[MSG_LOSS] round 134 g134_1 missing end from g134_3
+[MSG_LOSS] round 134 state missing g134_0
+[START_LOST] round 135 guest g135_1
+[MSG_LOSS] round 135 host missing end from g135_1
+[MSG_LOSS] round 135 host missing end from g135_3
+[MSG_LOSS] round 135 g135_1 missing play from g135_0
+[MSG_LOSS] round 136 g136_1 missing end from g136_0
+[MSG_LOSS] round 136 g136_1 missing end from g136_2
+[MSG_LOSS] round 136 host missing end from g136_3
+[MSG_LOSS] round 136 host missing end from g136_4
+[MSG_LOSS] round 136 g136_0 missing end from g136_4
+[MSG_LOSS] round 136 g136_1 missing end from g136_4
