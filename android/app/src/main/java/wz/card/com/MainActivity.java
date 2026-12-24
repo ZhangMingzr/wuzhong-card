@@ -2322,6 +2322,12 @@ public class MainActivity extends Activity {
             public void onChanged(boolean now) { sp.edit().putString("wz_sound", now ? "on" : "off").apply(); }
         }));
 
+        // 新版音效：关掉退回老版本那几声响（命中 hit1/hit2、防御 defend_sfx），专属音不出声
+        final boolean sfxNewNow = sp.getBoolean("wz_sfx_new", true);
+        switchBox.addView(UiKit.switchRow(this, "新版音效", "开着是这版新做的打击/防御音和牌专属音；关掉退回老版本的命中、防御两声，牌专属音不出声", sfxNewNow, new UiKit.OnToggle() {
+            public void onChanged(boolean now) { sp.edit().putBoolean("wz_sfx_new", now).apply(); }
+        }));
+
         // 战斗特效：一个总开关，默认打开（出牌飞行 + 命中冲击 + 伤害/回血飘字 + 防御护罩）
         final boolean fxOnNow = sp.getBoolean("wz_fx", true);
         switchBox.addView(UiKit.switchRow(this, "战斗特效", "一个开关管所有战斗表现：出牌从手里飞到战场、命中冲击圈与红闪、伤害和回血飘字、防御护罩。默认打开，觉得卡就关掉", fxOnNow, new UiKit.OnToggle() {

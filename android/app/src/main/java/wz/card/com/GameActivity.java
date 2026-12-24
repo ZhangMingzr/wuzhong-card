@@ -58,6 +58,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private Map<String, Integer> sfxIds = new HashMap<String, Integer>();
     private MediaPlayer bgm;
     private boolean soundOn = true;
+    /** 新版音效：关掉就退回原来那几声响（hit1/hit2、defend_sfx） */
+    private boolean sfxNewOn = true;
+    private int oldHitRot = 0;
     private boolean musicOn = true;
     private static boolean startSfxPlayed = false;
 
@@ -137,6 +140,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
         SharedPreferences sp = AccountManager.prefs(GameActivity.this, "wz_prefs");
         soundOn = !"off".equals(sp.getString("wz_sound", "on"));
+        sfxNewOn = sp.getBoolean("wz_sfx_new", true);
         musicOn = !"off".equals(sp.getString("wz_music", "on"));
         initAudio();
 
@@ -488,6 +492,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         soundPool = new SoundPool(6, AudioManager.STREAM_MUSIC, 0);
         // 物理/魔法命中各 4 版，防御分格挡/软防/闪避各 3 版
+        sfxIds.put("old_hit1", soundPool.load(this, R.raw.hit1, 1));
+        sfxIds.put("old_hit2", soundPool.load(this, R.raw.hit2, 1));
+        sfxIds.put("old_defend", soundPool.load(this, R.raw.defend_sfx, 1));
         sfxIds.put("hit_phys1", soundPool.load(this, R.raw.hit_phys1, 1));
         sfxIds.put("hit_phys2", soundPool.load(this, R.raw.hit_phys2, 1));
         sfxIds.put("hit_phys3", soundPool.load(this, R.raw.hit_phys3, 1));
@@ -2162,6 +2169,27 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
     public void sfx(String type) {
         if (!soundOn || soundPool == null) return;
+        if (!sfxNewOn) {
+            // 新版音效关掉：只用原来那三声，专属音一律不出声（跟老版本听感一致）
+            if ("hit".equals(type) || "hit_phys".equals(type) || "hit_magic".equals(type)
+                    || "truedmg".equals(type) || (type != null && type.startsWith("g:"))) {
+                Integer o = sfxIds.get("old_hit" + (1 + oldHitRot % 2));
+                oldHitRot++;
+                if (o != null) soundPool.play(o, 1f, 1f, 1, 0, 1f);
+                return;
+            }
+            if ("defend".equals(type) || "defend_block".equals(type)) {
+                Integer o = sfxIds.get("old_defend");
+                if (o != null) soundPool.play(o, 0.8f, 0.8f, 1, 0, 1f);
+                return;
+            }
+            if ("defend_soft".equals(type) || "defend_dodge".equals(type)) {
+                Integer o = sfxIds.get("old_defend");
+                if (o != null) soundPool.play(o, 0.8f, 0.8f, 1, 0, 1f);
+                return;
+            }
+            if (type != null && type.startsWith("sfx_")) return;
+        }
         Integer id = null; float vol = 1f;
         if ("hit".equals(type) || "hit_phys".equals(type)) {
             id = sfxIds.get("hit_phys" + (1 + hitRot % 4));
@@ -3166,6 +3194,15 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                         soundOn = now;
                         AccountManager.prefs(GameActivity.this, "wz_prefs").edit()
                                 .putString("wz_sound", now ? "on" : "off").apply();
+                    }
+                }), rowLp());
+
+        col.addView(UiKit.switchRow(this, "新版音效", "开着是这版新做的打击/防御和牌专属音；关掉就退回原来那几声响（下一局生效）",
+                sfxNewOn, new UiKit.OnToggle() {
+                    public void onChanged(boolean now) {
+                        sfxNewOn = now;
+                        AccountManager.prefs(GameActivity.this, "wz_prefs").edit()
+                                .putBoolean("wz_sfx_new", now).apply();
                     }
                 }), rowLp());
 
