@@ -6,6 +6,10 @@ android/.idea/
 android/local.properties
 android/app/my.keystore
 android/安卓测试版/
+android/META-INF/
+
+# 发布暂存目录（安装包临时副本，不入库）
+.publish/
 
 pc/build/
 pc/.wtest/out/

@@ -2210,6 +2210,7 @@ public class GamePanel extends JLayeredPane implements GameEngine.EngineHost {
         String wep = me.deathWeapon;
         if ("dot".equals(kind)) return "红笔一直掉血，把你耗倒了";
         if ("virus".equals(kind)) return "新冠没治好，把你拖垮了";
+        if ("env".equals(kind)) return wep != null ? "被【" + wep + "】耗倒了" : "被环境拖垮了";
         if ("self".equals(kind)) return wep != null ? "被自己的【" + wep + "】带倒了" : "自己把自己作死了";
         if ("wolf".equals(kind)) return (who == null ? "" : who + " 的") + "暴起的狼直接把你劈死了";
         if ("kill".equals(kind)) {
@@ -2229,22 +2230,76 @@ public class GamePanel extends JLayeredPane implements GameEngine.EngineHost {
                 // 选择观战/返回主菜单期间先暂停，其他人不再继续打，点了观战才恢复
                 game.paused = true;
                 sfx.pauseBgm();
-                String[] opts = {"返回主菜单", "观战"};
-                String cause = deathCause();
-                boolean rewardNow = grantDrawRewardOnce();
-                int r = Ui.option(GamePanel.this, "你被淘汰了",
-                        (cause.isEmpty() ? "" : "死因：" + cause + "。\n\n")
-                                + (rewardNow
-                                    ? "对局奖励已到账：+1 次抽卡（现有 " + Store.drawChances()
-                                      + " 次），现在就能直接回主菜单去抽，不用看完这一局。\n\n"
-                                    : "")
-                                + "场上还有其他玩家，要留下观战看完，还是回主菜单？", opts, 1);
-                if (r == 0) { persistResume(); Main.showMenu(); return; }
-                game.paused = false;
-                repaint();
-                sfx.resumeBgm();
+                final String cause = deathCause();
+                repaint();   // 留场当前战场这一帧，横幅半透明压在上面
+                // 先在战场中央亮出死因横幅，留场看清是怎么没的，停顿后再弹选择框
+                showDeathBanner(cause);
+                Timer delay = new Timer(1600, new ActionListener() {
+                    public void actionPerformed(ActionEvent e) {
+                        removeDeathBanner();
+                        boolean rewardNow = grantDrawRewardOnce();
+                        String[] opts = {"返回主菜单", "观战"};
+                        int r = Ui.option(GamePanel.this, "你被淘汰了",
+                                (cause.isEmpty() ? "" : "死因：" + cause + "。\n\n")
+                                        + (rewardNow
+                                            ? "对局奖励已到账：+1 次抽卡（现有 " + Store.drawChances()
+                                              + " 次），现在就能直接回主菜单去抽，不用看完这一局。\n\n"
+                                            : "")
+                                        + "场上还有其他玩家，要留下观战看完，还是回主菜单？", opts, 1);
+                        if (r == 0) { persistResume(); Main.showMenu(); return; }
+                        game.paused = false;
+                        repaint();
+                        sfx.resumeBgm();
+                    }
+                });
+                delay.setRepeats(false);
+                delay.start();
             }
         });
+    }
+
+    private JPanel deathBanner;   // 出局停场期间显示的死因横幅
+
+    /** 死亡停场横幅：压暗战场但不盖住战场帧，中央亮出死因，供延迟弹选择框前看清 */
+    private void showDeathBanner(String cause) {
+        removeDeathBanner();
+        JPanel scrim = new JPanel(new BorderLayout());
+        scrim.setBackground(new Color(0x99060E18, true));
+        JPanel box = new JPanel();
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+        box.setOpaque(true);
+        box.setBackground(new Color(0xFF2A1418));
+        box.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 26, 22, 26));
+        JLabel title = new JLabel("你被淘汰了", javax.swing.SwingConstants.CENTER);
+        title.setForeground(new Color(0xFFFF6B6B));
+        title.setFont(title.getFont().deriveFont(java.awt.Font.BOLD, 20f));
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        box.add(title);
+        if (cause != null && cause.length() > 0) {
+            JLabel c = new JLabel("死因：" + cause, javax.swing.SwingConstants.CENTER);
+            c.setForeground(new Color(0xFFFFC4C4));
+            c.setAlignmentX(Component.CENTER_ALIGNMENT);
+            c.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 0, 0, 0));
+            box.add(c);
+        }
+        JLabel tip = new JLabel("看清怎么没的，稍后可选观战或回主菜单", javax.swing.SwingConstants.CENTER);
+        tip.setForeground(new Color(0xFF9FA9BC));
+        tip.setAlignmentX(Component.CENTER_ALIGNMENT);
+        tip.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        box.add(tip);
+        scrim.add(box, BorderLayout.CENTER);
+        add(scrim, JLayeredPane.MODAL_LAYER);
+        moveToFront(scrim);
+        deathBanner = scrim;
+        repaint();
+    }
+
+    private void removeDeathBanner() {
+        if (deathBanner != null) {
+            remove(deathBanner);
+            deathBanner = null;
+            repaint();
+        }
     }
 
     // ===== 暂停 =====

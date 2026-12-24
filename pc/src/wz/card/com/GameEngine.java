@@ -630,6 +630,7 @@ public class GameEngine {
             host.log(q.name + " -" + amt + " 血（剩 " + q.hp + "/" + q.maxHp + "）");
             if (q.hp <= 0) {
                 q.dead = true;
+                q.deathKind = "env"; q.deathBy = null; q.deathWeapon = "环境消耗体力";
                 host.log(q.name + "被环境拖垮，出局");
             }
         }
@@ -655,6 +656,7 @@ public class GameEngine {
             if (q.hp <= 0) {
                 q.hp = 0;
                 q.dead = true;
+                q.deathKind = "env"; q.deathBy = null; q.deathWeapon = "老师查岗";
                 host.log(q.name + "被老师抓到没打扫，罚站到出局");
                 continue;
             }
@@ -775,6 +777,7 @@ public class GameEngine {
         if (t.hp <= 0) {
             t.hp = 0;
             t.dead = true;
+            t.deathKind = "env"; t.deathBy = null; t.deathWeapon = "足球";
             host.log(t.name + "被足球砸倒了");
         }
     }
@@ -791,6 +794,7 @@ public class GameEngine {
         if (t.hp <= 0) {
             t.hp = 0;
             t.dead = true;
+            t.deathKind = "env"; t.deathBy = null; t.deathWeapon = "足球王";
             host.log(t.name + "被足球王一脚闷倒");
         }
     }
@@ -805,6 +809,7 @@ public class GameEngine {
         host.log("铲车撞上了" + victim.name + "，" + (victim == who ? "把自己也撞死了！" : "当场撞死！"));
         victim.hp = 0;
         victim.dead = true;
+        victim.deathKind = "env"; victim.deathBy = null; victim.deathWeapon = "打滑的铲车";
         host.floatDamage(victim, 0);
         host.sfx("kill");
         checkWin();
@@ -828,6 +833,7 @@ public class GameEngine {
         if (t.hp <= 0) {
             t.hp = 0;
             t.dead = true;
+            t.deathKind = "env"; t.deathBy = null; t.deathWeapon = "排球";
             host.log(t.name + "被排球砸倒了");
         }
     }
@@ -1391,6 +1397,10 @@ public class GameEngine {
         if (p.ownTurns > 10 && !hasColdArmor(p)) {
             p.hp = Math.max(0, p.hp - (1));
             host.log(p.name + "顶不住寒冷-1血");
+            if (p.hp <= 0) {
+                p.hp = 0; p.dead = true;
+                p.deathKind = "env"; p.deathBy = null; p.deathWeapon = "寒冷冻伤";
+            }
         }
     }
 
@@ -2783,7 +2793,7 @@ public class GameEngine {
             rider.hp = Math.max(0, rider.hp - (2));
             host.floatDamage(rider, 2);
             host.log(rider.name + "摔进水里磕掉 2 点血，还被甩得这一回合出不了牌");
-            if (rider.hp <= 0) { rider.hp = 0; rider.dead = true; host.log(rider.name + "被鲸博鱼摔晕了"); }
+            if (rider.hp <= 0) { rider.hp = 0; rider.dead = true; rider.deathKind = "self"; rider.deathBy = null; rider.deathWeapon = "鲸博鱼"; host.log(rider.name + "被鲸博鱼摔晕了"); }
             String who = (game.players.size() > 0 && attacker == game.players.get(0)) ? "你" : attacker.name;
             host.log("鲸博鱼喷水呲" + who);
             applyDamage(attacker, rider, 2, "phys", false, new Callback() { public void done() { checkWin(); } });
@@ -3763,6 +3773,7 @@ public class GameEngine {
                 host.floatDamage(p, p.hp);
                 p.hp = 0;
                 p.dead = true;
+                p.deathKind = "self"; p.deathBy = null; p.deathWeapon = "大连汽水·屁";
             }
             checkWin();
             return true;
@@ -3792,6 +3803,11 @@ public class GameEngine {
         }
         victim.hp = 0;
         victim.dead = true;
+        if (selfBlast) {
+            victim.deathKind = "self"; victim.deathBy = null; victim.deathWeapon = "刺雷";
+        } else {
+            victim.deathKind = "attack"; victim.deathBy = attacker == null ? null : attacker.name; victim.deathWeapon = "刺雷";
+        }
         checkWin();
         return true;
     }
@@ -5962,7 +5978,11 @@ public class GameEngine {
                 self.ctrlStacks = Math.max(skill.crashCtrl, self.ctrlStacks);
                 self.controlSkipped = false;
                 host.log(self.name + "吃撑了！-" + skill.crashHp + "血，并被控" + skill.crashCtrl + "回合！");
-                if (self.hp <= 0) { self.hp = 0; self.dead = true; }
+                if (self.hp <= 0) {
+                    self.hp = 0; self.dead = true;
+                    self.deathKind = "self"; self.deathBy = null;
+                    self.deathWeapon = usedCard != null ? usedCard.name : null;
+                }
             }
         } else if (skill.forceDiscard > 0 || skill.swapHand || skill.sgNoDraw || skill.sgBorrow) {
             List<Player> os = game.aliveOthers(self);
@@ -6945,7 +6965,11 @@ public class GameEngine {
         if (p == null || p.dead || v <= 0) return;
         p.hp = Math.max(0, p.hp - (v));
         host.floatDamage(p, v);
-        if (p.hp <= 0) { p.hp = 0; p.dead = true; host.log(p.name + "被" + why + "耗倒了"); }
+        if (p.hp <= 0) {
+            p.hp = 0; p.dead = true;
+            p.deathKind = "env"; p.deathBy = null; p.deathWeapon = why;
+            host.log(p.name + "被" + why + "耗倒了");
+        }
     }
 
     /** 随机弃掉一名玩家手里 N 张牌（进弃牌堆） */

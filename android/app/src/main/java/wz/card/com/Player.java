@@ -118,7 +118,7 @@ public class Player {
     public int burst;                 // 狂轰乱炸疯狂阶段：本次连着出了几张（限流用）
     public String deathBy;            // 致命一击是谁打的（出局文案用）
     public String deathWeapon;        // 致命一击用的什么牌
-    public String deathKind;          // 死法：attack / dot / virus / self / kill / wolf（结算文案按这个走）
+    public String deathKind;          // 死法：attack / dot / virus / self / kill / wolf / env（结算文案按这个走）
     public boolean coldControl;       // 当前被控是"冻手"造成的（标签显示冻手而不是被控）
     public int snowmanLeft;           // 雪人剩余回合
     public int snowballStreak;        // 连续被同一人砸雪球次数

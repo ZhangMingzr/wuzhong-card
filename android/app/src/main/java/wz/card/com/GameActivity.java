@@ -2697,6 +2697,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             String wep = me.deathWeapon;
             if ("dot".equals(kind)) return "红笔一直掉血，把你耗倒了";
             if ("virus".equals(kind)) return "新冠没治好，把你拖垮了";
+            if ("env".equals(kind)) return wep != null ? "被【" + wep + "】耗倒了" : "被环境拖垮了";
             if ("self".equals(kind)) {
                 return wep != null ? "被自己的【" + wep + "】带倒了" : "自己把自己作死了";
             }
@@ -2889,25 +2890,103 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 game.paused = true;
                 render();   // 弹窗背后留的是当前战场这一帧，不是模式背景图
                 if (bgm != null) { try { bgm.pause(); } catch (Exception ignored) {} }
-                boolean rewardNow = grantDrawRewardOnce();
-                UiKit.message(GameActivity.this, "你被淘汰了",
-                        (deathCause().length() > 0 ? "死因：" + deathCause() + "。\n\n" : "")
-                                + (rewardNow
-                                    ? "对局奖励已到账：+1 次抽卡（现有 " + Store.drawChances(GameActivity.this)
-                                      + " 次），现在就能直接回主菜单去抽，不用看完这一局。\n\n"
-                                    : "")
-                                + "场上还有其他玩家，要留下观战看完，还是回主菜单？",
-                        "返回主菜单", new Runnable() { public void run() { finish(); } },
-                        "观战", new Runnable() {
-                            public void run() {
-                                spectating = true;
-                                game.paused = false;
-                                render();
-                                if (bgm != null && musicOn) { try { bgm.start(); } catch (Exception ignored) {} }
-                            }
-                        }, false);
+                final String cause = deathCause();
+                // 先在战场中央亮出死因横幅，留场看清是怎么没的，停顿后再弹选择框
+                showDeathBanner(cause);
+                handler.postDelayed(new Runnable() {
+                    public void run() {
+                        if (isFinishing()) return;
+                        hideDeathBanner();
+                        boolean rewardNow = grantDrawRewardOnce();
+                        UiKit.message(GameActivity.this, "你被淘汰了",
+                                (cause.length() > 0 ? "死因：" + cause + "。\n\n" : "")
+                                        + (rewardNow
+                                            ? "对局奖励已到账：+1 次抽卡（现有 " + Store.drawChances(GameActivity.this)
+                                              + " 次），现在就能直接回主菜单去抽，不用看完这一局。\n\n"
+                                            : "")
+                                        + "场上还有其他玩家，要留下观战看完，还是回主菜单？",
+                                "返回主菜单", new Runnable() { public void run() { finish(); } },
+                                "观战", new Runnable() {
+                                    public void run() {
+                                        spectating = true;
+                                        game.paused = false;
+                                        render();
+                                        if (bgm != null && musicOn) { try { bgm.start(); } catch (Exception ignored) {} }
+                                    }
+                                }, false);
+                    }
+                }, 1600);
             }
         });
+    }
+
+    private View deathBanner;   // 出局停场期间显示的死因横幅
+
+    /** 死亡停场横幅：压暗战场但不盖住战场帧，中央亮出死因，供延迟弹选择框前看清 */
+    private void showDeathBanner(String cause) {
+        hideDeathBanner();
+        if (rootFrame == null) return;
+        android.widget.FrameLayout layer = new android.widget.FrameLayout(this);
+        layer.setClickable(false);
+        layer.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0x99060E18);
+        scrim.setClickable(false);
+        layer.addView(scrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF2A1418, 0xFF160A0E});
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), 0xFFD94A4A);
+        box.setBackground(bg);
+        box.setPadding(dp(22), dp(16), dp(22), dp(18));
+
+        TextView title = new TextView(this);
+        title.setText("你被淘汰了");
+        title.setTextColor(0xFFFF6B6B);
+        title.setTextSize(19f);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+
+        if (cause != null && cause.length() > 0) {
+            TextView c = new TextView(this);
+            c.setText("死因：" + cause);
+            c.setTextColor(0xFFFFC4C4);
+            c.setTextSize(14f);
+            c.setGravity(Gravity.CENTER);
+            c.setLineSpacing(dp(4), 1f);
+            c.setPadding(0, dp(10), 0, 0);
+            box.addView(c);
+        }
+        TextView tip = new TextView(this);
+        tip.setText("看清怎么没的，稍后可选观战或回主菜单");
+        tip.setTextColor(0xFF9FA9BC);
+        tip.setTextSize(11f);
+        tip.setGravity(Gravity.CENTER);
+        tip.setPadding(0, dp(10), 0, 0);
+        box.addView(tip);
+
+        layer.addView(box, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        rootFrame.addView(layer);
+        deathBanner = layer;
+    }
+
+    private void hideDeathBanner() {
+        if (deathBanner != null) {
+            try {
+                if (deathBanner.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) deathBanner.getParent()).removeView(deathBanner);
+            } catch (Throwable ignored) {}
+            deathBanner = null;
+        }
     }
 
     // ===== 暂停菜单 =====
