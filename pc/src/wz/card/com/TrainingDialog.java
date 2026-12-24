@@ -85,28 +85,39 @@ public class TrainingDialog {
             final JTextField hpIn = input(String.valueOf(p.hp));
             hpRow.add(label("血"));
             hpRow.add(hpIn);
-            JButton setHp = btn("设血", 0x3B3B66);
-            setHp.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    try { p.hp = Math.max(-99, Math.min(p.maxHp, Integer.parseInt(hpIn.getText().trim()))); } catch (Exception ignored) { }
-                    onChange.run(); reopen(dlg);
-                }
-            });
-            hpRow.add(setHp);
             final JTextField mxIn = input(String.valueOf(p.maxHp));
             hpRow.add(label("上限"));
             hpRow.add(mxIn);
-            JButton setMx = btn("设上限", 0x3B3B66);
-            setMx.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    try {
-                        int v = Integer.parseInt(mxIn.getText().trim());
-                        if (v >= 1) { p.maxHp = v; if (p.hp > p.maxHp) p.hp = p.maxHp; }
-                    } catch (Exception ignored) { }
-                    onChange.run(); reopen(dlg);
-                }
+
+            // 输入即生效：回车或失去焦点就设血/设上限，不再单独点「设血/设上限」按钮
+            final String[] hpCommitted = { hpIn.getText().trim() };
+            Runnable applyHp = new Runnable() { public void run() {
+                String t = hpIn.getText().trim();
+                if (t.equals(hpCommitted[0])) return;   // 值没变就跳过，避免回车/失焦重复提交
+                hpCommitted[0] = t;
+                try { p.hp = Math.max(-99, Math.min(p.maxHp, Integer.parseInt(t))); } catch (Exception ignored) { }
+                onChange.run(); reopen(dlg);
+            }};
+            hpIn.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { applyHp.run(); }});
+            hpIn.addFocusListener(new java.awt.event.FocusAdapter() {
+                public void focusLost(java.awt.event.FocusEvent e) { applyHp.run(); }
             });
-            hpRow.add(setMx);
+
+            final String[] mxCommitted = { mxIn.getText().trim() };
+            Runnable applyMx = new Runnable() { public void run() {
+                String t = mxIn.getText().trim();
+                if (t.equals(mxCommitted[0])) return;
+                mxCommitted[0] = t;
+                try {
+                    int v = Integer.parseInt(t);
+                    if (v >= 1) { p.maxHp = v; if (p.hp > p.maxHp) p.hp = p.maxHp; }
+                } catch (Exception ignored) { }
+                onChange.run(); reopen(dlg);
+            }};
+            mxIn.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { applyMx.run(); }});
+            mxIn.addFocusListener(new java.awt.event.FocusAdapter() {
+                public void focusLost(java.awt.event.FocusEvent e) { applyMx.run(); }
+            });
             row.add(hpRow);
 
             JPanel btns = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));

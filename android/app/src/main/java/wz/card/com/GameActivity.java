@@ -3267,9 +3267,22 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             hpRow.addView(hpLab, new LinearLayout.LayoutParams(dp(26), dp(38)));
             final EditText hpIn = UiKit.edit(this, String.valueOf(p.hp), 52);
             hpRow.addView(hpIn);
-            TextView setHp = UiKit.action(this, "设定", 0xFF2C6FA8);
-            setHp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                try { p.hp = Math.max(0, Math.min(p.maxHp, Integer.parseInt(hpIn.getText().toString()))); } catch (Exception e) {}
+
+            View gap = new View(this);
+            hpRow.addView(gap, new LinearLayout.LayoutParams(dp(12), dp(1)));
+
+            TextView mxLab = UiKit.label(this, "上限");
+            hpRow.addView(mxLab, new LinearLayout.LayoutParams(dp(26), dp(38)));
+            final EditText mxIn = UiKit.edit(this, String.valueOf(p.maxHp), 52);
+            hpRow.addView(mxIn);
+
+            // 输入即生效：回车或失去焦点就设血/设上限，不再单独点「设定」按钮
+            final String[] hpCommitted = { hpIn.getText().toString() };
+            final Runnable applyHp = new Runnable() { public void run() {
+                String t = hpIn.getText().toString();
+                if (t.equals(hpCommitted[0])) return;   // 值没变就跳过，避免回车/失焦重复提交
+                hpCommitted[0] = t;
+                try { p.hp = Math.max(0, Math.min(p.maxHp, Integer.parseInt(t))); } catch (Exception e) {}
                 // 血量与生死必须同步：从 0 改上来的人当场复活，改成 0 的人当场判死
                 if (p.hp > 0) {
                     p.dead = false;
@@ -3279,22 +3292,38 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 toast(p.dead ? (p.name + "血量 0，仍是死亡状态")
                         : (p.name + "血量改成 " + p.hp + "，已复活"));
                 render(); openTraining();
-            }});
-            hpRow.addView(setHp, new LinearLayout.LayoutParams(dp(52), dp(38)));
+            }};
+            hpIn.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+                public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
+                    if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                        applyHp.run(); return true;
+                    }
+                    return false;
+                }
+            });
+            hpIn.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                public void onFocusChange(View v, boolean hasFocus) { if (!hasFocus) applyHp.run(); }
+            });
 
-            View gap = new View(this);
-            hpRow.addView(gap, new LinearLayout.LayoutParams(dp(12), dp(1)));
-
-            TextView mxLab = UiKit.label(this, "上限");
-            hpRow.addView(mxLab, new LinearLayout.LayoutParams(dp(26), dp(38)));
-            final EditText mxIn = UiKit.edit(this, String.valueOf(p.maxHp), 52);
-            hpRow.addView(mxIn);
-            TextView setMx = UiKit.action(this, "设定", 0xFF2C6FA8);
-            setMx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                try { int v2 = Integer.parseInt(mxIn.getText().toString()); if (v2 >= 1) { p.maxHp = v2; if (p.hp > p.maxHp) p.hp = p.maxHp; } } catch (Exception e) {}
+            final String[] mxCommitted = { mxIn.getText().toString() };
+            final Runnable applyMx = new Runnable() { public void run() {
+                String t = mxIn.getText().toString();
+                if (t.equals(mxCommitted[0])) return;
+                mxCommitted[0] = t;
+                try { int v2 = Integer.parseInt(t); if (v2 >= 1) { p.maxHp = v2; if (p.hp > p.maxHp) p.hp = p.maxHp; } } catch (Exception e) {}
                 render(); openTraining();
-            }});
-            hpRow.addView(setMx, new LinearLayout.LayoutParams(dp(52), dp(38)));
+            }};
+            mxIn.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+                public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
+                    if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                        applyMx.run(); return true;
+                    }
+                    return false;
+                }
+            });
+            mxIn.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                public void onFocusChange(View v, boolean hasFocus) { if (!hasFocus) applyMx.run(); }
+            });
             card.addView(hpRow);
 
             // 动作按钮：3 列铺满，每个按钮都占满自己的格子
