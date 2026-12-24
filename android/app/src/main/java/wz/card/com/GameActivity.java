@@ -487,9 +487,66 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private void initAudio() {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         soundPool = new SoundPool(6, AudioManager.STREAM_MUSIC, 0);
-        sfxIds.put("hit1", soundPool.load(this, R.raw.hit1, 1));
-        sfxIds.put("hit2", soundPool.load(this, R.raw.hit2, 1));
-        sfxIds.put("defend", soundPool.load(this, R.raw.defend_sfx, 1));
+        // 物理/魔法命中各 4 版，防御分格挡/软防/闪避各 3 版
+        sfxIds.put("hit_phys1", soundPool.load(this, R.raw.hit_phys1, 1));
+        sfxIds.put("hit_phys2", soundPool.load(this, R.raw.hit_phys2, 1));
+        sfxIds.put("hit_phys3", soundPool.load(this, R.raw.hit_phys3, 1));
+        sfxIds.put("hit_phys4", soundPool.load(this, R.raw.hit_phys4, 1));
+        sfxIds.put("hit_magic1", soundPool.load(this, R.raw.hit_magic1, 1));
+        sfxIds.put("hit_magic2", soundPool.load(this, R.raw.hit_magic2, 1));
+        sfxIds.put("hit_magic3", soundPool.load(this, R.raw.hit_magic3, 1));
+        sfxIds.put("hit_magic4", soundPool.load(this, R.raw.hit_magic4, 1));
+        sfxIds.put("defend_block1", soundPool.load(this, R.raw.defend_block1, 1));
+        sfxIds.put("defend_block2", soundPool.load(this, R.raw.defend_block2, 1));
+        sfxIds.put("defend_block3", soundPool.load(this, R.raw.defend_block3, 1));
+        sfxIds.put("defend_soft1", soundPool.load(this, R.raw.defend_soft1, 1));
+        sfxIds.put("defend_soft2", soundPool.load(this, R.raw.defend_soft2, 1));
+        sfxIds.put("defend_soft3", soundPool.load(this, R.raw.defend_soft3, 1));
+        sfxIds.put("defend_dodge1", soundPool.load(this, R.raw.defend_dodge1, 1));
+        sfxIds.put("defend_dodge2", soundPool.load(this, R.raw.defend_dodge2, 1));
+        sfxIds.put("defend_dodge3", soundPool.load(this, R.raw.defend_dodge3, 1));
+        sfxIds.put("sfx_truedmg1", soundPool.load(this, R.raw.sfx_truedmg1, 1));
+        sfxIds.put("sfx_truedmg2", soundPool.load(this, R.raw.sfx_truedmg2, 1));
+        sfxIds.put("sfx_truedmg3", soundPool.load(this, R.raw.sfx_truedmg3, 1));
+        sfxIds.put("sfx_ball_hit1", soundPool.load(this, R.raw.sfx_ball_hit1, 1));
+        sfxIds.put("sfx_ball_hit2", soundPool.load(this, R.raw.sfx_ball_hit2, 1));
+        sfxIds.put("sfx_ball_hit3", soundPool.load(this, R.raw.sfx_ball_hit3, 1));
+        sfxIds.put("sfx_ball_hit4", soundPool.load(this, R.raw.sfx_ball_hit4, 1));
+        sfxIds.put("sfx_whale1", soundPool.load(this, R.raw.sfx_whale1, 1));
+        sfxIds.put("sfx_whale2", soundPool.load(this, R.raw.sfx_whale2, 1));
+        sfxIds.put("sfx_whale_angry1", soundPool.load(this, R.raw.sfx_whale_angry1, 1));
+        sfxIds.put("sfx_whale_angry2", soundPool.load(this, R.raw.sfx_whale_angry2, 1));
+        sfxIds.put("sfx_tieshui1", soundPool.load(this, R.raw.sfx_tieshui1, 1));
+        sfxIds.put("sfx_tieshui2", soundPool.load(this, R.raw.sfx_tieshui2, 1));
+        sfxIds.put("sfx_suda1", soundPool.load(this, R.raw.sfx_suda1, 1));
+        sfxIds.put("sfx_suda2", soundPool.load(this, R.raw.sfx_suda2, 1));
+        sfxIds.put("sfx_football1", soundPool.load(this, R.raw.sfx_football1, 1));
+        sfxIds.put("sfx_football2", soundPool.load(this, R.raw.sfx_football2, 1));
+        sfxIds.put("sfx_zuqiuwang1", soundPool.load(this, R.raw.sfx_zuqiuwang1, 1));
+        sfxIds.put("sfx_zuqiuwang2", soundPool.load(this, R.raw.sfx_zuqiuwang2, 1));
+        sfxIds.put("sfx_wolf1", soundPool.load(this, R.raw.sfx_wolf1, 1));
+        sfxIds.put("sfx_wolf2", soundPool.load(this, R.raw.sfx_wolf2, 1));
+        sfxIds.put("sfx_qiche1", soundPool.load(this, R.raw.sfx_qiche1, 1));
+        sfxIds.put("sfx_qiche2", soundPool.load(this, R.raw.sfx_qiche2, 1));
+        sfxIds.put("sfx_cat1", soundPool.load(this, R.raw.sfx_cat1, 1));
+        sfxIds.put("sfx_cat2", soundPool.load(this, R.raw.sfx_cat2, 1));
+        sfxIds.put("sfx_mouse1", soundPool.load(this, R.raw.sfx_mouse1, 1));
+        sfxIds.put("sfx_mouse2", soundPool.load(this, R.raw.sfx_mouse2, 1));
+        sfxIds.put("sfx_break1", soundPool.load(this, R.raw.sfx_break1, 1));
+        sfxIds.put("sfx_sweep1", soundPool.load(this, R.raw.sfx_sweep1, 1));
+        sfxIds.put("sfx_sweep2", soundPool.load(this, R.raw.sfx_sweep2, 1));
+        sfxIds.put("sfx_brush1", soundPool.load(this, R.raw.sfx_brush1, 1));
+        sfxIds.put("sfx_brush2", soundPool.load(this, R.raw.sfx_brush2, 1));
+        sfxIds.put("sfx_qishui1", soundPool.load(this, R.raw.sfx_qishui1, 1));
+        sfxIds.put("sfx_qishui2", soundPool.load(this, R.raw.sfx_qishui2, 1));
+        sfxIds.put("sfx_bianpao1", soundPool.load(this, R.raw.sfx_bianpao1, 1));
+        sfxIds.put("sfx_bianpao2", soundPool.load(this, R.raw.sfx_bianpao2, 1));
+        sfxIds.put("sfx_shoulei1", soundPool.load(this, R.raw.sfx_shoulei1, 1));
+        sfxIds.put("sfx_shoulei2", soundPool.load(this, R.raw.sfx_shoulei2, 1));
+        sfxIds.put("sfx_shoulei3", soundPool.load(this, R.raw.sfx_shoulei3, 1));
+        sfxIds.put("sfx_ctrl1", soundPool.load(this, R.raw.sfx_ctrl1, 1));
+        sfxIds.put("sfx_ctrl2", soundPool.load(this, R.raw.sfx_ctrl2, 1));
+        sfxIds.put("sfx_ctrl3", soundPool.load(this, R.raw.sfx_ctrl3, 1));
         sfxIds.put("kill1", soundPool.load(this, R.raw.kill1, 1));
         sfxIds.put("kill2", soundPool.load(this, R.raw.kill2, 1));
         sfxIds.put("kill3", soundPool.load(this, R.raw.kill3, 1));
@@ -1982,6 +2039,29 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     }
 
     private int killIdx = 0;
+    /** 音效分组：同组随机轮播，避免同一张牌每次都一样 */
+    private static final java.util.HashMap<String, String[]> SFX_GROUPS = new java.util.HashMap<String, String[]>();
+    static {
+        SFX_GROUPS.put("whale", new String[]{"sfx_whale1", "sfx_whale2"});
+        SFX_GROUPS.put("whale_angry", new String[]{"sfx_whale_angry1", "sfx_whale_angry2"});
+        SFX_GROUPS.put("qiche", new String[]{"sfx_qiche1", "sfx_qiche2"});
+        SFX_GROUPS.put("cat", new String[]{"sfx_cat1", "sfx_cat2"});
+        SFX_GROUPS.put("mouse", new String[]{"sfx_mouse1", "sfx_mouse2"});
+        SFX_GROUPS.put("suda", new String[]{"sfx_suda1", "sfx_suda2"});
+        SFX_GROUPS.put("tieshui", new String[]{"sfx_tieshui1", "sfx_tieshui2"});
+        SFX_GROUPS.put("football", new String[]{"sfx_football1", "sfx_football2"});
+        SFX_GROUPS.put("zuqiuwang", new String[]{"sfx_zuqiuwang1", "sfx_zuqiuwang2"});
+        SFX_GROUPS.put("ball_hit", new String[]{"sfx_ball_hit1", "sfx_ball_hit2", "sfx_ball_hit3", "sfx_ball_hit4"});
+        SFX_GROUPS.put("wolf", new String[]{"sfx_wolf1", "sfx_wolf2"});
+        SFX_GROUPS.put("brush", new String[]{"sfx_brush1", "sfx_brush2"});
+        SFX_GROUPS.put("qishui", new String[]{"sfx_qishui1", "sfx_qishui2"});
+        SFX_GROUPS.put("bianpao", new String[]{"sfx_bianpao1", "sfx_bianpao2"});
+        SFX_GROUPS.put("shoulei", new String[]{"sfx_shoulei1", "sfx_shoulei2", "sfx_shoulei3"});
+        SFX_GROUPS.put("ctrl", new String[]{"sfx_ctrl1", "sfx_ctrl2", "sfx_ctrl3"});
+    }
+    /** 命中/受击音效轮播序号：同类多版轮流播，连打时不会一直重复同一个 */
+    private int hitRot = 0;
+    private int defRot = 0;
 
     /** 路灯 / 显卡：把对方一手牌以卡面图片直接摊在屏幕上（标题按出牌名区分） */
     @Override
@@ -2083,12 +2163,40 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     public void sfx(String type) {
         if (!soundOn || soundPool == null) return;
         Integer id = null; float vol = 1f;
-        if ("hit".equals(type)) {
-            id = sfxIds.get(Math.random() < 0.5 ? "hit1" : "hit2");
+        if ("hit".equals(type) || "hit_phys".equals(type)) {
+            id = sfxIds.get("hit_phys" + (1 + hitRot % 4));
+            hitRot++;
             vol = 1f;
-        } else if ("defend".equals(type)) {
-            id = sfxIds.get("defend");
+        } else if ("hit_magic".equals(type)) {
+            id = sfxIds.get("hit_magic" + (1 + hitRot % 4));
+            hitRot++;
+            vol = 1f;
+        } else if ("defend".equals(type) || "defend_block".equals(type)) {
+            id = sfxIds.get("defend_block" + (1 + defRot % 3));
+            defRot++;
             vol = 0.8f;
+        } else if ("defend_soft".equals(type)) {
+            id = sfxIds.get("defend_soft" + (1 + defRot % 3));
+            defRot++;
+            vol = 0.8f;
+        } else if ("defend_dodge".equals(type)) {
+            id = sfxIds.get("defend_dodge" + (1 + defRot % 3));
+            defRot++;
+            vol = 0.8f;
+        } else if ("truedmg".equals(type)) {
+            id = sfxIds.get("sfx_truedmg" + (1 + hitRot % 3));
+            hitRot++;
+            vol = 1f;
+        } else if (type != null && type.startsWith("g:")) {
+            // 分组播放：同组多版随机挑一个，避免同一张牌每次都一模一样
+            String[] pool = SFX_GROUPS.get(type.substring(2));
+            if (pool != null && pool.length > 0) {
+                id = sfxIds.get(pool[(int) (Math.random() * pool.length)]);
+            }
+            vol = 1f;
+        } else if (type != null && type.startsWith("sfx_") && sfxIds.containsKey(type)) {
+            id = sfxIds.get(type);
+            vol = 1f;
         } else if ("kill".equals(type)) {
             killIdx = (killIdx % 5) + 1;
             id = sfxIds.get("kill" + killIdx);

@@ -1864,6 +1864,11 @@ public class GameEngine {
             host.render();
             return;
         }
+        // 出牌即响的牌：鲸博鱼喷水、汽车打火、猫、老鼠、三种小苏打倒粉
+        if (peek != null) {
+            String playGrp = playVoiceGroup(peek.id);
+            if (playGrp != null) host.sfx(playGrp);
+        }
         // 挟天子以令诸侯：前 5 回合魏军不能主动打出
         if (peek != null && "xietianzi".equals(peek.id) && game.mode == 7
                 && "wei".equals(me.team) && game.fieldRound <= 5) {
@@ -3773,6 +3778,15 @@ public class GameEngine {
         if (destroy) count = 1;
         else if (skill.sweep) count = skill.sweepCount;
         String verb = destroy ? "被打碎了！" : "被扫走了！";
+        if (count > 0 && !defender.hand.isEmpty()) {
+            String w = pendingWeapon == null ? "" : pendingWeapon;
+            if (destroy) {
+                // 鞋刷子这类是「刷掉」，其余（足球王等）是「打碎」
+                host.sfx(w.contains("刷") ? "sfx_brush1" : "sfx_break1");
+            } else {
+                host.sfx(skill.sweepCount > 1 ? "sfx_sweep2" : "sfx_sweep1");
+            }
+        }
         for (int i = 0; i < count && !defender.hand.isEmpty(); i++) {
             int ri = game.rng.nextInt(defender.hand.size());
             CardDef c = defender.hand.remove(ri);
@@ -3873,6 +3887,7 @@ public class GameEngine {
         // 真伤：不可防御，不弹任何窗口，闪避牌也躲不掉，直接硬吃
         lastDodged = false;
         host.log("真伤无法防御，硬吃！");
+        host.sfx("truedmg");
         game.addDiscard(atkCard);
         doDestroy(skillIn, defender);
         trueDamageNow = true;
@@ -4709,6 +4724,7 @@ public class GameEngine {
             defender.controlled = true;
             defender.ctrlStacks += turns;
             defender.coldControl = false; defender.controlSkipped = false;
+            host.sfx("g:ctrl");
             host.log(defender.name + "被控" + defender.ctrlStacks + "回合不能出牌");
             if (defender.isRemote) sendControlTo(defender, turns, false);
         }
@@ -4744,7 +4760,7 @@ public class GameEngine {
                                 final Skill skillIn, final CardDef defCard, final Skill defSkill,
                                 final int dmg, final String ele, final Callback cb) {
         host.showPlay(defender, defCard, true);
-        host.sfx("defend");
+        host.sfx(defendSfxType(defSkill));
         // 被动出的防御牌也记为上次出的牌，钟表可拿回
         defender.notePlayed(defCard);
 
@@ -5032,6 +5048,42 @@ public class GameEngine {
     /** 跑操音乐：这一下是「听死」，不报伤害数字，没被挡就必死 */
     private boolean pendingKillMagic;
 
+    /** 出牌即响的牌按 id 给分组；没专属音返回 null */
+    private static String playVoiceGroup(String id) {
+        if (id == null) return null;
+        if ("jingboyu".equals(id) || "lianjiroudejingboyu".equals(id)) return "g:whale";
+        if ("shengqidejingboyu".equals(id)) return "g:whale_angry";
+        if ("qiche".equals(id)) return "g:qiche";
+        if ("hanjiaxiaomao".equals(id)) return "g:cat";
+        if ("hanjialaoshu".equals(id)) return "g:mouse";
+        if ("shiyongxiaosuda".equals(id) || "chaojixiaosuda".equals(id) || "sanzhuangxiaosuda".equals(id)) return "g:suda";
+        return null;
+    }
+
+    /** 按「本次伤害用的牌名」挑专属命中音分组；没有专属音返回 null 走通用物理/魔法音 */
+    private static String weaponSfxGroup(String weapon) {
+        if (weapon == null || weapon.isEmpty()) return null;
+        if (weapon.contains("鞭炮")) return "g:bianpao";
+        if (weapon.contains("汽水")) return "g:qishui";          // 大连汽水·屁 / 大连汽水·炸
+        if (weapon.contains("手雷")) return "g:shoulei";          // 玉面手雷王
+        if (weapon.contains("足球") || weapon.contains("足王")) return "g:ball_hit";
+        if (weapon.contains("暴起的狼") || weapon.equals("狼")) return "g:wolf";
+        if (weapon.contains("铁水杯")) return "g:tieshui";
+        return null;
+    }
+
+    /** 元素判定：魔法伤害走魔法命中音，其余走物理命中音 */
+    private static boolean magicEle(String ele) { return "magic".equals(ele); }
+
+    /** 防御音三分：闪避 / 转移替扛反弹（软防）/ 其余硬挡（格挡） */
+    private static String defendSfxType(Skill defSkill) {
+        if (defSkill == null) return "defend_block";
+        if ("dodge".equals(defSkill.defMode) || defSkill.passiveDodge) return "defend_dodge";
+        if (defSkill.transferAll || defSkill.shieldBy || defSkill.randomTransfer
+                || defSkill.reflect || defSkill.reflectPhys) return "defend_soft";
+        return "defend_block";
+    }
+
     public void applyDamage(final Player target, final Player source, int rawDmg, String ele,
                             boolean isAOE, final Callback cb) {
         final boolean killNow = pendingKillMagic;
@@ -5224,7 +5276,14 @@ public class GameEngine {
             host.floatDamage(target, rawDmg);
             if (rawDmg > 0) host.hitImpact(source, target, rawDmg);
             boolean lethalHit = target.hp <= 0;
-            host.sfx(lethalHit ? "kill" : "hit");
+            if (lethalHit) {
+                host.sfx("kill");
+            } else if (trueDamageNow) {
+                // 真伤音已在 handleTrueDmg 里播过，这里不重复
+            } else {
+                String cardGrp = weaponSfxGroup(weaponNow);
+                host.sfx(cardGrp != null ? cardGrp : (magicEle(ele) ? "hit_magic" : "hit_phys"));
+            }
             host.log(target.name + "受" + rawDmg + "伤害！剩" + Math.max(0, target.hp) + "血");
         }
         // 项羽血被打到 3 点以下立刻乌江自刎（不等下一次结算检查）
