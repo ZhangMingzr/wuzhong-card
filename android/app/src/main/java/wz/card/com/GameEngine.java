@@ -1221,6 +1221,28 @@ public class GameEngine {
         return null;
     }
 
+    /** 按装备 eq 找第一件对应装备（墨镜 mojingArmor / 跟我跑 genwopaoArmor） */
+    private CardDef equipByEq(Player p, String eq) {
+        if (p == null || p.equips == null) return null;
+        for (CardDef e : p.equips) {
+            if (e == null || e.skills == null) continue;
+            for (Skill sk : e.skills) if (eq.equals(sk.eq)) return e;
+        }
+        return null;
+    }
+
+    /** 只消耗一件对应装备（可叠加：挡一次/反弹一次各掉一件），其余留在场上 */
+    private void removeOneEquip(Player p, String eq) {
+        if (p == null || p.equips == null) return;
+        for (int i = p.equips.size() - 1; i >= 0; i--) {
+            CardDef e = p.equips.get(i);
+            if (e == null || e.skills == null) continue;
+            boolean hit = false;
+            for (Skill sk : e.skills) if (eq.equals(sk.eq)) { hit = true; break; }
+            if (hit) { p.equips.remove(i); game.addDiscard(e); return; }
+        }
+    }
+
     /** 一件防具提供的物理防御值（physBlock1=1，physBlock2=装备值） */
     private int blockVal(CardDef ec) {
         if (ec == null || ec.skills == null) return 0;
@@ -1287,8 +1309,10 @@ public class GameEngine {
             host.log(target.name + "的370安全卫士挡下了新冠，卫士被打掉进弃牌堆！只能靠正常摸牌（垃圾桶等摸牌牌）再摸回来，不会直接补发");
             return;
         }
-        if (!trueDamageNow && (target.immunoMagic > 0 || target.headphoneMagic > 0 || target.maskMagic > 0)) {
+        if (!trueDamageNow && (target.immunoMagic > 0 || target.headphoneMagic > 0 || target.maskMagic > 0
+                || equipByEq(target, "mojingArmor") != null)) {
             host.log(target.name + "的魔法防具免疫了这次新冠感染！");
+            if (equipByEq(target, "mojingArmor") != null) removeOneEquip(target, "mojingArmor");
             return;
         }
         target.virus = 1;
@@ -3507,6 +3531,13 @@ public class GameEngine {
             game.addDiscard(atkCard);
             host.post(wrap(cb), 700); return;
         }
+        // 墨镜：挡一次魔法伤害后掉一件，剩下的墨镜继续留场（不挡物理）
+        if ("magic".equals(ele) && equipByEq(defender, "mojingArmor") != null) {
+            removeOneEquip(defender, "mojingArmor");
+            host.log(defender.name + "的墨镜挡住了这一下魔法，墨镜掉了！");
+            game.addDiscard(atkCard);
+            host.post(wrap(cb), 700); return;
+        }
         // 韵律操持续免疫
         if (defender.dodgeCount > 0) {
             host.log(defender.name + "韵律操生效，免疫了伤害！还剩" + defender.dodgeCount + "回合");
@@ -5017,6 +5048,16 @@ public class GameEngine {
             return;
         }
 
+        // 跟我跑：受伤害没防住时，原样反弹给打你的人一次，跑完掉一件（可叠加，剩下的继续留场）
+        if (equipByEq(target, "genwopaoArmor") != null && source != null && source != target && rawDmg > 0) {
+            removeOneEquip(target, "genwopaoArmor");
+            host.log(target.name + "的跟我跑把" + rawDmg + "点伤害反弹回给" + source.name + "，跟我跑掉了！");
+            host.render();
+            applyDamage(source, target, rawDmg, ele, false, new Callback() { public void done() {} });
+            cb.done();
+            return;
+        }
+
         // 大连汽水·屁：任何伤害（物理/魔法/真伤/群伤/致命）都免疫，转成魔法打给除自己外所有人
         if (target.reflectAllMagic > 0) {
             host.log(target.name + "的大连汽水·屁" + (isAOE ? "把群伤" : "把伤害")
@@ -5119,6 +5160,12 @@ public class GameEngine {
                 rawDmg = Math.max(0, rawDmg - 1);
                 host.log(target.name + "的口罩抵消了1点物理伤害！");
             }
+        }
+        // 墨镜兜底：魔法伤害免疫一次，掉一件；物理不挡
+        if (!trueDamageNow && "magic".equals(ele) && equipByEq(target, "mojingArmor") != null) {
+            removeOneEquip(target, "mojingArmor");
+            host.log(target.name + "的墨镜挡住了这一下魔法，墨镜掉了！");
+            cb.done(); return;
         }
         // 极寒：雪人受到物理伤害×2
         if (game.mode == 1 && target.snowmanLeft > 0 && "phys".equals(ele)) {
