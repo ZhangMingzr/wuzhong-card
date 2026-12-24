@@ -2643,6 +2643,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 return "magic".equals(atkEle);
             }
             if ("kouzhaoArmor".equals(s.eq)) return true; // 口罩：挡魔法，也抵消1点物理
+            if ("mojingArmor".equals(s.eq)) return "magic".equals(atkEle); // 墨镜：被动翻出挡一次魔法，用完弃牌堆
+            if ("genwopaoArmor".equals(s.eq)) return true; // 跟我跑：被动翻出把伤害反弹给攻击者，用完弃牌堆
             return false;
         }
         if (!"def".equals(s.type)) return false;

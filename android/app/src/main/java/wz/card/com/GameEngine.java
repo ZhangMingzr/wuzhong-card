@@ -4265,8 +4265,9 @@ public class GameEngine {
                     for (Skill x : c.skills) {
                         if (!"equip".equals(x.type)) continue;
                         boolean magicGuard = "headphoneMagic".equals(x.eq) || "immuno_magic".equals(x.eq)
-                                || "maskMagic".equals(x.eq) || "kouzhaoArmor".equals(x.eq);
-                        if (magicGuard && "magic".equals(ele) && typeFull < 0) typeFull = i;
+                                || "maskMagic".equals(x.eq) || "kouzhaoArmor".equals(x.eq) || "mojingArmor".equals(x.eq);
+                        if (magicGuard && "magic".equals(ele)) { if (typeFull < 0) typeFull = i; continue; }
+                        if ("genwopaoArmor".equals(x.eq) && !"control".equals(skillIn.type) && counterIdx < 0) counterIdx = i;
                     }
                     continue;
                 }
@@ -4596,10 +4597,13 @@ public class GameEngine {
 
     private boolean canAIUse(Skill s, Skill atk, String ele) {
         if ("equip".equals(s.type)) {
-            // 静音耳机/口罩这类装备：被打魔法时可以直接装备上来挡
+            // 静音耳机/口罩/墨镜这类装备：被打魔法时可以直接翻出来挡
             boolean magicGuard = "headphoneMagic".equals(s.eq) || "immuno_magic".equals(s.eq)
-                    || "maskMagic".equals(s.eq) || "kouzhaoArmor".equals(s.eq);
-            return magicGuard && "magic".equals(ele);
+                    || "maskMagic".equals(s.eq) || "kouzhaoArmor".equals(s.eq) || "mojingArmor".equals(s.eq);
+            if (magicGuard) return "magic".equals(ele);
+            // 跟我跑：被动翻出反弹伤害，物理/魔法都接，控制不弹
+            if ("genwopaoArmor".equals(s.eq)) return atk == null || !"control".equals(atk.type);
+            return false;
         }
         if (!"def".equals(s.type)) return false;
         if (s.lethalOnly) return !"control".equals(atk.type); // 五中战旗：只挡致死伤害，不挡控制
@@ -4798,8 +4802,18 @@ public class GameEngine {
             return;
         }
 
-        // 装备牌被动打出（静音耳机 / 口罩 / 疫苗）：跟原版 1.5.1 一样只挡这一下，不进战场、直接进弃牌堆
+        // 装备牌被动打出（静音耳机 / 口罩 / 疫苗 / 墨镜）：跟原版 1.5.1 一样只挡这一下，不进战场、直接进弃牌堆
         if ("equip".equals(defSkill.type)) {
+            // 跟我跑被动翻出：把这一下原样反弹给攻击者，自己不吃伤，牌进弃牌堆（不留场、不叠加）
+            if ("genwopaoArmor".equals(defSkill.eq)) {
+                game.addDiscard(atkCard); game.addDiscard(defCard);
+                host.log(defender.name + "用【" + defCard.name + "】把" + dmg + "点伤害反弹回给" + attacker.name + "！");
+                host.render();
+                applyDamage(attacker, defender, dmg, ele, false, new Callback() {
+                    public void done() { host.post(wrap(cb), 500); }
+                });
+                return;
+            }
             int block = "magic".equals(ele) ? dmg : Math.min(1, dmg);
             game.addDiscard(atkCard); game.addDiscard(defCard);
             if ("magic".equals(ele)) {
