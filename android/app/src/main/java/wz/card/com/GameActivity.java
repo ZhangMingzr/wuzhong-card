@@ -2638,13 +2638,14 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         }
         // 装备牌（静音耳机、口罩、疫苗…）：主动能装备，被打时也能直接打出来防这一下
         if ("equip".equals(s.type)) {
+            // 跟我跑被动翻出是把伤害转给自选第三人，控制也能一起转，不拦控制
+            if ("genwopaoArmor".equals(s.eq)) return true;
             if (isControl) return false;
             if ("headphoneMagic".equals(s.eq) || "immuno_magic".equals(s.eq) || "maskMagic".equals(s.eq)) {
                 return "magic".equals(atkEle);
             }
             if ("kouzhaoArmor".equals(s.eq)) return true; // 口罩：挡魔法，也抵消1点物理
             if ("mojingArmor".equals(s.eq)) return "magic".equals(atkEle); // 墨镜：被动翻出挡一次魔法，用完弃牌堆
-            if ("genwopaoArmor".equals(s.eq)) return true; // 跟我跑：被动翻出把伤害反弹给攻击者，用完弃牌堆
             return false;
         }
         if (!"def".equals(s.type)) return false;

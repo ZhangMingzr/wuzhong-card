@@ -195,7 +195,7 @@ public class CardLibrary {
             c("fangbaodun", "防爆盾", 3,
                 def("免疫物理伤害").setBlock(99).setEleBlock("phys")),
             c("genwopao", "跟我跑", 3,
-                equip("genwopaoArmor", "主动装备：穿上后，受伤害未防时原样反弹给攻击者一次，反弹后消失；可叠加")),
+                equip("genwopaoArmor", "穿戴：穿上后受伤害未防时原样反弹给攻击者一次，反弹后消失，可叠加；不穿戴时点出：把这次伤害转给自选的另一个人，用完弃牌堆")),
             c("yuangui", "圆规", 2,
                 atk(2, "phys", "刺：造成2物理伤害")),
             c("dingzi", "钉子", 2,
