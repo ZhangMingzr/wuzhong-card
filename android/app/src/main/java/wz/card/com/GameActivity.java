@@ -3156,7 +3156,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             public void run() { if (dref[0] != null) dref[0].dismiss(); }
         }));
 
-        TextView tip = UiKit.text(this, "点按钮立即生效；关闭后回到对局，AI 仍按普通逻辑行动。", 10.5f, UiKit.DIM, false);
+        TextView tip = UiKit.text(this, "血量、上限输入即改；关闭后回到对局，AI 仍按普通逻辑行动。", 10.5f, UiKit.DIM, false);
         tip.setPadding(dp(20), 0, dp(20), dp(8));
         page.addView(tip);
         page.addView(UiKit.divider(this));
@@ -3276,53 +3276,28 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             final EditText mxIn = UiKit.edit(this, String.valueOf(p.maxHp), 52);
             hpRow.addView(mxIn);
 
-            // 输入即生效：回车或失去焦点就设血/设上限，不再单独点「设定」按钮
-            final String[] hpCommitted = { hpIn.getText().toString() };
-            final Runnable applyHp = new Runnable() { public void run() {
-                String t = hpIn.getText().toString();
-                if (t.equals(hpCommitted[0])) return;   // 值没变就跳过，避免回车/失焦重复提交
-                hpCommitted[0] = t;
-                try { p.hp = Math.max(0, Math.min(p.maxHp, Integer.parseInt(t))); } catch (Exception e) {}
-                // 血量与生死必须同步：从 0 改上来的人当场复活，改成 0 的人当场判死
-                if (p.hp > 0) {
-                    p.dead = false;
-                } else {
-                    p.dead = true;
+            // 输入即生效：边打边设，不弹提示、不靠回车或点外框
+            hpIn.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                public void afterTextChanged(android.text.Editable e) {
+                    try { p.hp = Math.max(0, Math.min(p.maxHp, Integer.parseInt(e.toString()))); } catch (Exception ex) {}
+                    // 血量与生死必须同步：从 0 改上来的人当场复活，改成 0 的人当场判死
+                    p.dead = p.hp <= 0;
+                    render();
                 }
-                toast(p.dead ? (p.name + "血量 0，仍是死亡状态")
-                        : (p.name + "血量改成 " + p.hp + "，已复活"));
-                render(); openTraining();
-            }};
-            hpIn.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-                public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
-                    if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                        applyHp.run(); return true;
-                    }
-                    return false;
-                }
-            });
-            hpIn.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-                public void onFocusChange(View v, boolean hasFocus) { if (!hasFocus) applyHp.run(); }
             });
 
-            final String[] mxCommitted = { mxIn.getText().toString() };
-            final Runnable applyMx = new Runnable() { public void run() {
-                String t = mxIn.getText().toString();
-                if (t.equals(mxCommitted[0])) return;
-                mxCommitted[0] = t;
-                try { int v2 = Integer.parseInt(t); if (v2 >= 1) { p.maxHp = v2; if (p.hp > p.maxHp) p.hp = p.maxHp; } } catch (Exception e) {}
-                render(); openTraining();
-            }};
-            mxIn.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-                public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
-                    if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                        applyMx.run(); return true;
-                    }
-                    return false;
+            mxIn.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                public void afterTextChanged(android.text.Editable e) {
+                    try {
+                        int v2 = Integer.parseInt(e.toString());
+                        if (v2 >= 1) { p.maxHp = v2; if (p.hp > p.maxHp) p.hp = p.maxHp; }
+                    } catch (Exception ex) {}
+                    render();
                 }
-            });
-            mxIn.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-                public void onFocusChange(View v, boolean hasFocus) { if (!hasFocus) applyMx.run(); }
             });
             card.addView(hpRow);
 

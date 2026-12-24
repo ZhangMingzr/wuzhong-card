@@ -89,34 +89,28 @@ public class TrainingDialog {
             hpRow.add(label("上限"));
             hpRow.add(mxIn);
 
-            // 输入即生效：回车或失去焦点就设血/设上限，不再单独点「设血/设上限」按钮
-            final String[] hpCommitted = { hpIn.getText().trim() };
-            Runnable applyHp = new Runnable() { public void run() {
-                String t = hpIn.getText().trim();
-                if (t.equals(hpCommitted[0])) return;   // 值没变就跳过，避免回车/失焦重复提交
-                hpCommitted[0] = t;
-                try { p.hp = Math.max(-99, Math.min(p.maxHp, Integer.parseInt(t))); } catch (Exception ignored) { }
-                onChange.run(); reopen(dlg);
-            }};
-            hpIn.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { applyHp.run(); }});
-            hpIn.addFocusListener(new java.awt.event.FocusAdapter() {
-                public void focusLost(java.awt.event.FocusEvent e) { applyHp.run(); }
+            // 输入即生效：边打边设，不靠回车或点外框，也不重建面板打断输入
+            hpIn.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                public void insertUpdate(javax.swing.event.DocumentEvent e) { applyHp(); }
+                public void removeUpdate(javax.swing.event.DocumentEvent e) { applyHp(); }
+                public void changedUpdate(javax.swing.event.DocumentEvent e) { applyHp(); }
+                private void applyHp() {
+                    try { p.hp = Math.max(-99, Math.min(p.maxHp, Integer.parseInt(hpIn.getText().trim()))); } catch (Exception ignored) { }
+                    onChange.run();
+                }
             });
 
-            final String[] mxCommitted = { mxIn.getText().trim() };
-            Runnable applyMx = new Runnable() { public void run() {
-                String t = mxIn.getText().trim();
-                if (t.equals(mxCommitted[0])) return;
-                mxCommitted[0] = t;
-                try {
-                    int v = Integer.parseInt(t);
-                    if (v >= 1) { p.maxHp = v; if (p.hp > p.maxHp) p.hp = p.maxHp; }
-                } catch (Exception ignored) { }
-                onChange.run(); reopen(dlg);
-            }};
-            mxIn.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { applyMx.run(); }});
-            mxIn.addFocusListener(new java.awt.event.FocusAdapter() {
-                public void focusLost(java.awt.event.FocusEvent e) { applyMx.run(); }
+            mxIn.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                public void insertUpdate(javax.swing.event.DocumentEvent e) { applyMx(); }
+                public void removeUpdate(javax.swing.event.DocumentEvent e) { applyMx(); }
+                public void changedUpdate(javax.swing.event.DocumentEvent e) { applyMx(); }
+                private void applyMx() {
+                    try {
+                        int v = Integer.parseInt(mxIn.getText().trim());
+                        if (v >= 1) { p.maxHp = v; if (p.hp > p.maxHp) p.hp = p.maxHp; }
+                    } catch (Exception ignored) { }
+                    onChange.run();
+                }
             });
             row.add(hpRow);
 
