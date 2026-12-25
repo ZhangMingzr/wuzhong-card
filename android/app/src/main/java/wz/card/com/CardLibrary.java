@@ -374,7 +374,7 @@ public class CardLibrary {
                 func("吃：回1血").setHeal(1),
                 func("撒：三回合内对方出什么牌都滑飞，防御牌也挡不住；只有拖布能挡，不可打飞").setSlideCurse(3)),
             c("qianglijiaobang", "强力胶棒", 2,
-                func("粘住：下回合出牌不限张数").setExtraPlays(1)),
+                func("粘住：自己下回合多出一张牌").setExtraPlays(1)),
             c("gaojichizi", "高极尺子", 3,
                 func("解：对方血量随机降到当前血量以下，不可防御").setHpScramble()),
             c("zubizhachongcong", "猪鼻子插大葱", 3,
