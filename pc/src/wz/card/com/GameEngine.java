@@ -1131,10 +1131,16 @@ public class GameEngine {
 
         // 大秦：秦军和其他人一样，每回合只有一张（连出只来自钉书器/胶棒）
         p.extraPlays = 0;
+        p.infinitePlays = false;
+        p.infinitePlaysCount = 0;
         p.returnedCardId = null;   // 新回合一到，上一轮退回手牌的牌可以再打
         p.returnedIds.clear();
         // 强力胶棒：粘住的效果在自己这一回合开始时生效（在秦军基础次数之上叠加）
-        if (p.extraPlaysNext > 0) {
+        if (p.infiniteNext) {
+            p.infiniteNext = false;
+            p.infinitePlays = true;
+            host.log("强力胶棒把" + p.name + "粘住了，本回合出牌不限张数");
+        } else if (p.extraPlaysNext > 0) {
             p.extraPlays += p.extraPlaysNext;
             host.log("强力胶棒生效，" + p.name + "本回合可多出" + p.extraPlaysNext + "张牌");
             p.extraPlaysNext = 0;
@@ -1796,6 +1802,28 @@ public class GameEngine {
                 host.clearBattle();
                 host.render();
                 host.post(new Runnable() { public void run() { aiTurn(p); } }, 240);
+                return;
+            }
+        }
+        // 强力胶棒粘住：本回合出牌不限张数，打完一张继续出；AI 连打 20 张兜底防死循环
+        if (p.infinitePlays) {
+            if (p.isAI) {
+                p.infinitePlaysCount++;
+                if (p.infinitePlaysCount >= 20) {
+                    p.infinitePlays = false;
+                    host.log(p.name + "被粘住连打了好多张，终于停手");
+                } else {
+                    game.busy = false;
+                    host.clearBattle();
+                    host.render();
+                    host.post(new Runnable() { public void run() { aiTurn(p); } }, 700);
+                    return;
+                }
+            } else {
+                host.log(p.name + "被粘住了，可以继续出牌");
+                game.busy = false;
+                host.clearBattle();
+                host.render();
                 return;
             }
         }
@@ -6448,9 +6476,10 @@ public class GameEngine {
                 host.log("上次出的【" + want.name + "】已经不在牌局里了，拿不回来");
             }
         } else if (skill.extraPlays > 0 && usedCard != null && "qianglijiaobang".equals(usedCard.id)) {
-            // 强力胶棒（粘住）：只加下回合的出牌机会，本回合不生效
-            self.extraPlaysNext += skill.extraPlays;
-            host.log(self.name + "用强力胶棒把自己粘住，下回合可多出" + skill.extraPlays + "张牌");
+            // 强力胶棒（粘住）：粘住自己，下回合出牌不限张数，本回合不生效
+            self.infiniteNext = true;
+            self.extraPlaysNext = 0;
+            host.log(self.name + "用强力胶棒把自己粘住，下回合出牌不限张数");
         } else if (skill.extraPlays > 0) {
             self.extraPlays += skill.extraPlays;
             host.log(self.name + "装好钉书器，本回合还能多出" + skill.extraPlays + "张牌");

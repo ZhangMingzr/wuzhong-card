@@ -337,6 +337,7 @@ public class ResumeStore {
         o.put("tTaunt", idxOf(g.players, p.tauntBy));
         o.put("burst", p.burst);
         o.put("extraPlaysNext", p.extraPlaysNext);
+        o.put("infiniteNext", p.infiniteNext);
         o.put("noDrawTurns", p.noDrawTurns);
         o.put("skipRefillTurn", p.skipRefillTurn);
         o.put("zhuhou", p.zhuhou);
@@ -478,6 +479,7 @@ public class ResumeStore {
         p.muscleOn = o.optBoolean("muscleOn", false);
         p.burst = o.optInt("burst", 0);
         p.extraPlaysNext = o.optInt("extraPlaysNext", 0);
+        p.infiniteNext = o.optBoolean("infiniteNext", false);
         p.noDrawTurns = o.optInt("noDrawTurns", 0);
         p.skipRefillTurn = o.optBoolean("skipRefillTurn", false);
         p.zhuhou = o.optBoolean("zhuhou", false);

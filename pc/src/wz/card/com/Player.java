@@ -21,6 +21,9 @@ public class Player {
     public int ammo;
     public int extraPlays;        // 本回合剩余额外出牌次数（钉书器 / 秦军连出）
     public int extraPlaysNext;    // 强力胶棒：粘住，下回合额外多出的出牌次数
+    public boolean infiniteNext;  // 强力胶棒粘住自己：下回合出牌不限张数
+    public boolean infinitePlays; // 本回合出牌不限张数（被强力胶棒粘住）
+    public int infinitePlaysCount; // AI 无限回合连打计数（防死循环）
     public String returnedCardId; // 本回合退回手牌的牌（卫生纸/钟表/战旗）：AI 别再挑它，防止一回合里反复打同一张
     /** 本回合所有退回手牌的牌（同一回合里交替打两张退回来的牌会死循环，AI 一律避开） */
     public java.util.Set<String> returnedIds = new java.util.HashSet<String>();
