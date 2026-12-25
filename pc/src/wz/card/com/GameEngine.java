@@ -1136,8 +1136,7 @@ public class GameEngine {
         // 强力胶棒：粘住的效果在自己这一回合开始时生效（在秦军基础次数之上叠加）
         if (p.extraPlaysNext > 0) {
             p.extraPlays += p.extraPlaysNext;
-            host.log("强力胶棒生效，" + p.name + "本回合可多出" + p.extraPlaysNext + "张牌");
-            p.extraPlaysNext = 0;
+            host.log("强力胶棒生效，" + p.name + "本回合可多出" + p.extraPlaysNext + "张牌（已粘住的次数一直累加）");
         }
 
         if (p.isRemote) {
@@ -1802,7 +1801,8 @@ public class GameEngine {
         // 额外出牌机会（钉书器 / 秦军三牌）：还可额外出一张牌，不进入下一人回合
         if (p.extraPlays > 0) {
             p.extraPlays--;
-            host.log(p.name + "还能多出一张牌（剩余" + p.extraPlays + "次）");
+            if (p.extraPlays > 0) host.log(p.name + "还能多出一张牌（这张出完，后面还能再出" + p.extraPlays + "张）");
+            else host.log(p.name + "还能多出一张牌（额外次数用完，这张出完就换人）");
             host.clearBattle();
             game.busy = false;
             host.render();
@@ -6448,9 +6448,9 @@ public class GameEngine {
                 host.log("上次出的【" + want.name + "】已经不在牌局里了，拿不回来");
             }
         } else if (skill.extraPlays > 0 && usedCard != null && "qianglijiaobang".equals(usedCard.id)) {
-            // 强力胶棒（粘住）：只加下回合的出牌机会，本回合不生效
+            // 强力胶棒（粘住）：粘一次累加一次，从下个自己回合开始按累加后的次数多出牌，累计不丢
             self.extraPlaysNext += skill.extraPlays;
-            host.log(self.name + "用强力胶棒把自己粘住，下回合可多出" + skill.extraPlays + "张牌");
+            host.log(self.name + "用强力胶棒把自己粘住，已粘住" + self.extraPlaysNext + "张，下个自己回合起每回合多出" + self.extraPlaysNext + "张牌");
         } else if (skill.extraPlays > 0) {
             self.extraPlays += skill.extraPlays;
             host.log(self.name + "装好钉书器，本回合还能多出" + skill.extraPlays + "张牌");
