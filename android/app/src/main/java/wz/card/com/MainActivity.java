@@ -964,7 +964,8 @@ public class MainActivity extends Activity {
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
         java.util.List<Integer> entries = new java.util.ArrayList<Integer>();
         java.util.List<String> entryCustom = new java.util.ArrayList<String>();
-        for (int i = 0; i < 9; i++) { entries.add(i); entryCustom.add(null); }
+        entries.add(0); entryCustom.add(null);   // 经典放第一格
+        for (int i = 1; i < 9; i++) { entries.add(i); entryCustom.add(null); }
         // 每个在实验室里打开开关的自定义模式，都在主菜单单独占一格
         java.util.List<Mods.Mode> visModes = Mods.visibleModes(this);
         for (Mods.Mode vm : visModes) { entries.add(9); entryCustom.add(vm.id); }
@@ -1799,7 +1800,8 @@ public class MainActivity extends Activity {
     }
 
     static int modeOf(android.content.Context c) {
-        return AccountManager.prefs(c, PREFS).getInt(KEY_MODE, 0);
+        int v = AccountManager.prefs(c, PREFS).getInt(KEY_MODE, 0);
+        return v < 0 ? 0 : v;
     }
 
     private String modeName() {

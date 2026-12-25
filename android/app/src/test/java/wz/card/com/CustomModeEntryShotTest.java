@@ -87,7 +87,7 @@ public class CustomModeEntryShotTest {
         int after = tabCount(a);
         System.out.println("TABS_AFTER=" + after);
         shot(a, "menu-tabs-off.png");
-        org.junit.Assert.assertEquals("开着两个模式时应有 11 格", 11, before);
-        org.junit.Assert.assertEquals("全部关掉后应只剩 9 格固定模式", 9, after);
+        org.junit.Assert.assertEquals("开着两个模式时应有 11 格（9 固定 + 2 自定义）", 11, before);
+        org.junit.Assert.assertEquals("全部关掉后应剩 9 格（9 固定）", 9, after);
     }
 }

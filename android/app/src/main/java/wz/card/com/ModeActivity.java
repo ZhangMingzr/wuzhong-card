@@ -99,9 +99,9 @@ public class ModeActivity extends Activity {
             line.setLayoutParams(llp);
 
             for (int col = 0; col < 2; col++) {
-                int mode = row + col < visible.size() ? visible.get(row + col) : -1;
+                int mode = row + col < visible.size() ? visible.get(row + col) : -99;
                 String custom = row + col < visibleCustom.size() ? visibleCustom.get(row + col) : null;
-                if (mode >= 0) {
+                if (mode != -99) {
                     LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0,
                             LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
                     if (col == 0) clp.rightMargin = UiKit.dp(this, 6);
@@ -181,10 +181,12 @@ public class ModeActivity extends Activity {
         LinearLayout nameCol = new LinearLayout(this);
         nameCol.setOrientation(LinearLayout.VERTICAL);
         nameCol.setPadding(UiKit.dp(this, 10), 0, 0, 0);
-        TextView code = UiKit.text(this, customId != null ? "CUSTOM · 实验室" : MODE_CODES[mode], 8.5f, UiKit.FAINT, false);
+        TextView code = UiKit.text(this,
+                (customId != null ? "CUSTOM · 实验室" : MODE_CODES[mode]), 8.5f, UiKit.FAINT, false);
         if (android.os.Build.VERSION.SDK_INT >= 21) code.setLetterSpacing(0.18f);
         nameCol.addView(code);
-        TextView name = UiKit.text(this, customId != null && cm != null ? cm.name : MODE_NAMES[mode], 17, UiKit.TEXT, true);
+        TextView name = UiKit.text(this,
+                (customId != null && cm != null ? cm.name : MODE_NAMES[mode]), 17, UiKit.TEXT, true);
         name.setPadding(0, UiKit.dp(this, 1), 0, 0);
         nameCol.addView(name);
         head.addView(nameCol, new LinearLayout.LayoutParams(0,
@@ -194,9 +196,10 @@ public class ModeActivity extends Activity {
         head.addView(state);
         card.addView(head);
 
-        TextView tag = UiKit.text(this, customId != null
+        TextView tag = UiKit.text(this,
+                (customId != null
                 ? (cm == null ? "自定义规则" : cm.players + " 人 · 每人 " + cm.hp + " 血 · 手牌上限 " + cm.handCap)
-                : MODE_TAGS[mode], 10, UiKit.mix(accent, 0xFFFFFFFF, 0.18f), false);
+                : MODE_TAGS[mode]), 10, UiKit.mix(accent, 0xFFFFFFFF, 0.18f), false);
         tag.setPadding(0, UiKit.dp(this, 10), 0, 0);
         card.addView(tag);
 

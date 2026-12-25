@@ -98,6 +98,7 @@ public class MarketActivity extends Activity {
     private int lastFirst = 0, lastTop = 0;
     private ScrollView gridScroll;
     private LinearLayout gridRows;
+    private LinearLayout sortHead;
     private final java.util.ArrayList<View> cellViews = new java.util.ArrayList<View>();
     /** 当前详情这张牌是不是「只能拿团刊换」（换一张要几个团刊，0 表示正常用五中币买） */
     private int qtyTradeIn = 0;
@@ -279,22 +280,23 @@ public class MarketActivity extends Activity {
             whRow.setOrientation(0);
             String[] wn = new String[]{"普通", "大秦"};
             for (i = 0; i < 2; ++i) {
-                final boolean qin = i == 1;
-                chip = this.chip(wn[i], this.qinWare == qin);
+                final int which = i;   // 0 普通 / 1 大秦
+                chip = this.chip(wn[i], i == 1 ? this.qinWare : !this.qinWare);
                 chip.setOnClickListener(new View.OnClickListener(){
 
                     public void onClick(View v) {
-                        if (MarketActivity.this.qinWare == qin) {
+                        boolean nq = which == 1;
+                        if (MarketActivity.this.qinWare == nq) {
                             return;
                         }
-                        MarketActivity.this.qinWare = qin;
+                        MarketActivity.this.qinWare = nq;
                         MarketActivity.this.sel = null;
                         MarketActivity.this.qty = 1;
                         MarketActivity.this.refreshReset();
                     }
                 });
                 lp = new LinearLayout.LayoutParams(0, this.dp(24), 1.0f);
-                lp.rightMargin = i == 0 ? this.dp(4) : 0;
+                lp.rightMargin = i == 1 ? 0 : this.dp(3);
                 whRow.addView((View)chip, (ViewGroup.LayoutParams)lp);
             }
             this.leftRail.addView((View)whRow);
@@ -465,6 +467,7 @@ public class MarketActivity extends Activity {
         center.setBackground((Drawable)this.roundBg(-15854820, 10, 0x26FFFFFF, 1));
         center.setPadding(this.dp(6), this.dp(6), this.dp(6), this.dp(4));
         LinearLayout head = new LinearLayout((Context)this);
+        this.sortHead = head;
         head.setOrientation(0);
         head.setGravity(16);
         for (int i = 0; i < SORT_NAMES.length; ++i) {
@@ -587,6 +590,7 @@ public class MarketActivity extends Activity {
             tabViews[i].setBackground(roundBg(on ? C_ORANGE : C_PANEL2, 7,
                     on ? 0xFFFFC48A : C_STROKE, 1));
         }
+        if (sortHead != null) sortHead.setVisibility(View.VISIBLE);
         coinView.setText("五中币 " + Store.coins(this));
 
         boolean claimed = Store.dailyClaimedToday(this);
