@@ -2575,6 +2575,7 @@ public class GameEngine {
         if (card.disguised) { handleDisguise(p, card); return; }
         // 彻底疯狂：铁架子/桌凳 3 物理、垫子 2 魔法，当攻击牌打；狂轰乱炸简单/普通非疯狂桌凳同理
         if ((crazyChaos() && chaosAttackCard(card.id)) || deskStoolAttackNow(card.id)) {
+            host.showPlay(p, card, false);
             Player tgt = pickAiTarget(p, others);
             if (tgt == null) { afterPlay(p); return; }
             resolveAttack(p, tgt, card, chaosAttack(card.id), new Callback() { public void done() { afterPlay(p); } });
