@@ -46,14 +46,16 @@ public class UpdateNotice {
             "墨镜戴上免疫一次魔法伤害后消失、跟我跑穿戴后把没防住的伤害原样反弹一次后消失，都可叠加、过回合不掉；挨打时也能从手牌被动翻出挡一下，用完进弃牌堆不留场。"
     };
 
-    /** 公告标记：直接用安装包的 versionName，正式版和测试版各记各的，升版自动重置 */
+    /** 公告标记：版本号 + 公告编号组合。版本号不变时，只要改 NOTICE_KEY 就会重新弹一次；
+     *  正式版/测试版靠 versionName 区分，各记各的。 */
     private static String key(Activity a) {
         if (keyCache != null) return keyCache;
         String v = null;
         try {
             v = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
         } catch (Throwable ignored) { }
-        keyCache = (v == null || v.length() == 0) ? NOTICE_KEY : v;
+        if (v == null || v.length() == 0) v = NOTICE_KEY;
+        keyCache = v + "#" + NOTICE_KEY;
         return keyCache;
     }
 
