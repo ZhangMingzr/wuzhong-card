@@ -52,6 +52,14 @@ public class GameEngine {
         return new Skill("attack").val(3).ele("phys").text("疯狂：3物理伤害");
     }
 
+    /**
+     * 长在桌子上的凳子分流：狂轰乱炸简单/普通、非疯狂阶段按 3 物理攻击牌；
+     * 狂轰乱炸困难及其他模式仍按控制牌；彻底疯狂后由 chaosAttack 分支统一打 3 物理。
+     */
+    private boolean deskStoolAttackNow(String id) {
+        return "zhuozishangdengzi".equals(id) && game.mode == 4 && !crazyChaos() && aiLevel != 2;
+    }
+
     // ===== 联机弱同步 =====
     public boolean online = false;
     public NetSender sender;        // 发送一行 JSON（由 Activity 注入）
@@ -2041,7 +2049,8 @@ public class GameEngine {
         }
 
         // 彻底疯狂：铁架子/桌凳 3 物理、垫子 2 魔法，主动攻击，不再走原效果，不弹防御
-        if (crazyChaos() && chaosAttackCard(card.id)) {
+        // 狂轰乱炸简单/普通（非疯狂）：桌凳也按 3 物理攻击牌走
+        if ((crazyChaos() && chaosAttackCard(card.id)) || deskStoolAttackNow(card.id)) {
             pendingCard = card;
             host.pickTarget(new TargetCallback() {
                 public void picked(Player target) {
@@ -2442,8 +2451,8 @@ public class GameEngine {
             for (Skill s : c.skills) {
                 if (!skillUsable(p, s) || snowEquipBlocked(s)) continue;
                 if (frozenTea) { a=true; continue; }
-                if ("attack".equals(s.type) || tz) a=true;
-                if ("control".equals(s.type)) ct=true;
+                if ("attack".equals(s.type) || tz || deskStoolAttackNow(c.id)) a=true;
+                if ("control".equals(s.type) && !deskStoolAttackNow(c.id)) ct=true;
                 if ("equip".equals(s.type)) eq=true;
                 if ("func".equals(s.type)) fn=true;
                 if (s.heal>0) he=true;
@@ -2564,8 +2573,8 @@ public class GameEngine {
         p.notePlayed(card);
         if ("chanche".equals(card.id)) host.sfx("spade");
         if (card.disguised) { handleDisguise(p, card); return; }
-        // 彻底疯狂：铁架子/桌凳 3 物理、垫子 2 魔法，当攻击牌打
-        if (crazyChaos() && chaosAttackCard(card.id)) {
+        // 彻底疯狂：铁架子/桌凳 3 物理、垫子 2 魔法，当攻击牌打；狂轰乱炸简单/普通非疯狂桌凳同理
+        if ((crazyChaos() && chaosAttackCard(card.id)) || deskStoolAttackNow(card.id)) {
             Player tgt = pickAiTarget(p, others);
             if (tgt == null) { afterPlay(p); return; }
             resolveAttack(p, tgt, card, chaosAttack(card.id), new Callback() { public void done() { afterPlay(p); } });

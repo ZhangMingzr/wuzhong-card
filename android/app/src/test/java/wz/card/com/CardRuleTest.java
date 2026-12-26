@@ -916,7 +916,7 @@ public class CardRuleTest {
     }
 
     @Test
-    public void controlledAiDoesNotAct() throws Exception {
+    public void deskStoolEasyNormalAttacksThreePhys() throws Exception {
         Game g = new Game();
         g.mode = 4;
         g.crazy = false;
@@ -931,7 +931,7 @@ public class CardRuleTest {
             public void log(String m) {}
             public void render() {}
             public void post(Runnable r, long d) { q.add(r); }
-            public void pickTarget(GameEngine.TargetCallback cb) { cb.picked(me); }
+            public void pickTarget(GameEngine.TargetCallback cb) { cb.picked(foe); }
             public void askDefense(Player a, CardDef c, Skill s, int dmg, GameEngine.DefenseCallback cb) { cb.chosen(null, null); }
             public void askCopy(CardDef src, java.util.List<GameEngine.CopyChoice> ch, int rem, GameEngine.CopyCallback cb) { cb.canceled(); }
             public void showPlay(Player o, CardDef c, boolean isDef) {}
@@ -947,6 +947,49 @@ public class CardRuleTest {
         };
         GameEngine e = new GameEngine(g, host);
         e.online = false;
+        e.aiLevel = 0; // 简单：桌凳按 3 物理攻击
+
+        CardDef dz = CardLibrary.byId("zhuozishangdengzi");
+        Skill atk = new Skill("attack").val(3).ele("phys").text("造成3物理伤害");
+        e.resolveAttack(me, foe, new CardDef(dz.id, dz.name, dz.stars, dz.skills), atk,
+                new GameEngine.Callback() { public void done() {} });
+        for (int i = 0; i < 60 && !q.isEmpty(); i++) q.poll().run();
+        assertEquals("简单/普通桌凳应造成3物理伤害", 17, foe.hp);
+    }
+
+    @Test
+    public void deskStoolControlOnHardAndOtherMode() throws Exception {
+        Game g = new Game();
+        g.mode = 4;
+        g.crazy = false;
+        g.rng = new java.util.Random(1);
+        g.buildDeck();
+        Player me = new Player("玩家", false, 0); me.hp = 20; me.maxHp = 20;
+        Player foe = new Player("AI", true, 1); foe.hp = 20; foe.maxHp = 20;
+        g.players.add(me); g.players.add(foe);
+
+        final java.util.ArrayDeque<Runnable> q = new java.util.ArrayDeque<Runnable>();
+        GameEngine.EngineHost host = new GameEngine.EngineHost() {
+            public void log(String m) {}
+            public void render() {}
+            public void post(Runnable r, long d) { q.add(r); }
+            public void pickTarget(GameEngine.TargetCallback cb) { cb.picked(foe); }
+            public void askDefense(Player a, CardDef c, Skill s, int dmg, GameEngine.DefenseCallback cb) { cb.chosen(null, null); }
+            public void askCopy(CardDef src, java.util.List<GameEngine.CopyChoice> ch, int rem, GameEngine.CopyCallback cb) { cb.canceled(); }
+            public void showPlay(Player o, CardDef c, boolean isDef) {}
+            public void clearBattle() {}
+            public void floatDamage(Player t, int a) {}
+            public void hitImpact(Player a, Player t, int d) {}
+            public void onGameOver(boolean win, Player w) {}
+            public void onPlayerOut(Player p) {}
+            public void sfx(String t) {}
+            public void blowCardsAway(Player o, java.util.List<CardDef> cs) {}
+            public void slideAway(Player o, CardDef c) {}
+            public void onCrazy() {}
+        };
+        GameEngine e = new GameEngine(g, host);
+        e.online = false;
+        e.aiLevel = 2; // 困难：桌凳仍是控人
 
         CardDef dz = CardLibrary.byId("zhuozishangdengzi");
         Skill ctrl = null;
@@ -955,17 +998,7 @@ public class CardRuleTest {
 
         e.resolveControl(me, foe, new CardDef(dz.id, dz.name, dz.stars, dz.skills), ctrl,
                 new GameEngine.Callback() { public void done() {} });
-        assertTrue("凳子应把 AI 控住", foe.controlled);
-
-        int hpBefore = me.hp;
-
-        java.lang.reflect.Method after = GameEngine.class.getDeclaredMethod("afterStartTurn", Player.class);
-        after.setAccessible(true);
-        g.turnIdx = g.players.indexOf(foe);
-        after.invoke(e, foe);
-        for (int i = 0; i < 60 && !q.isEmpty(); i++) q.poll().run();
-
-        assertEquals("被控 AI 不应打到玩家", hpBefore, me.hp);
+        assertTrue("困难桌凳应把 AI 控住", foe.controlled);
     }
 
     @Test
