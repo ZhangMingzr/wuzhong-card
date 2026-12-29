@@ -194,6 +194,10 @@ public class GameEngine {
         default void bgmMarch(boolean on) { }
         /** 手机点外卖：把整副牌摊出来自己挑；默认实现直接算没点成，由引擎走兜底 */
         default void pickPhoneOrder(java.util.List<CardDef> pool, PhoneOrderCallback cb) { cb.canceled(); }
+        /** 糖纸扔出去：糖纸从出牌者飞到受击者身上，纸屑炸开 */
+        default void chainThrow(Player from, Player to) { }
+        /** 吃糖剥下糖纸：头像上飘一张糖纸 */
+        default void wrapperGain(Player p) { }
     }
 
     /** 洞其中的屠：出牌时选定的目标，挣脱束缚后打他 */
@@ -5918,13 +5922,13 @@ public class GameEngine {
             if (usedCard != null) {
                 if (usedCard.copyRemain < 0) usedCard.copyRemain = skill.candyUses;
                 boolean firstBite = usedCard.copyRemain >= skill.candyUses;
-                if (firstBite && skill.candyDrawPct > 0
-                        && game.rng.nextInt(100) < skill.candyDrawPct) {
-                    String cid = "dayangtang".equals(usedCard.id) ? "dayangtang" : "xiaoyangtang";
-                    CardDef proto = CardLibrary.byId(cid);
-                    if (proto != null) {
-                        self.hand.add(new CardDef(proto.id, proto.name, proto.stars, proto.skills));
-                        host.log("中奖！又摸来一支【" + proto.name + "】");
+                // 大样糖 / 小样糖：只有第一次吃这一张时剥下一张【糖纸】，之后再吃就不再给了
+                if (firstBite && !tea) {
+                    CardDef tzProto = CardLibrary.byId("tangzhi");
+                    if (tzProto != null) {
+                        self.hand.add(new CardDef(tzProto.id, tzProto.name, tzProto.stars, tzProto.skills));
+                        host.log(self.name + "把【" + usedCard.name + "】的糖纸剥了下来，收进手里（这张糖只给这一次）");
+                        try { host.wrapperGain(self); } catch (Throwable ignored) {}
                     }
                 }
                 if (skill.candyCtrlPct > 0 && game.rng.nextInt(100) < skill.candyCtrlPct) {
@@ -7355,6 +7359,7 @@ public class GameEngine {
         t.chainLeft = turns;
         t.chainBy = self;
         host.log(self.name + "把【糖纸】扔给" + t.name + "：老师全家桶连打 " + turns + " 回合（用防御牌能反弹回去）");
+        try { host.chainThrow(self, t); } catch (Throwable ignored) {}
     }
 
     /** 糖纸：老师全家桶一轮一轮打（每回合按顺序上一张战场牌） */

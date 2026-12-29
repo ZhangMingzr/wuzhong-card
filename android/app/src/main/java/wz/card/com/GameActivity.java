@@ -2747,6 +2747,192 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         return fxOn();
     }
 
+    // ===== 糖纸：扔出去 + 吃糖剥纸 =====
+
+    /** 糖纸扔给别人：糖纸从他手里飞过去，落到受击方炸成一把纸屑，人跟着一晃 */
+    @Override
+    public void chainThrow(final Player from, final Player to) {
+        if (!fxOn()) return;
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try { playChainThrow(from, to); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    private void playChainThrow(final Player from, final Player to) {
+        if (fxLayer == null) return;
+        final int[] base = new int[2];
+        fxLayer.getLocationInWindow(base);
+        View sa = playerAnchor(from);
+        View ta = playerAnchor(to);
+        if (sa == null || ta == null) return;
+        int[] sp = new int[2];
+        int[] tp = new int[2];
+        sa.getLocationInWindow(sp);
+        ta.getLocationInWindow(tp);
+        final float sx = sp[0] - base[0] + sa.getWidth() / 2f;
+        final float sy = sp[1] - base[1] + sa.getHeight() / 2f;
+        final float tx = tp[0] - base[0] + ta.getWidth() / 2f;
+        final float ty = tp[1] - base[1] + ta.getHeight() / 2f;
+
+        final int cw = dp(30), ch = dp(40);
+        final ImageView paper = new ImageView(this);
+        loadCard(paper, "tangzhi");
+        paper.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        paper.setLayoutParams(new android.widget.FrameLayout.LayoutParams(cw, ch));
+        paper.setX(sx - cw / 2f);
+        paper.setY(sy - ch / 2f);
+        paper.setAlpha(0f);
+        paper.setClickable(false);
+        fxLayer.addView(paper);
+        paper.animate().alpha(1f).setDuration(90).start();
+
+        android.animation.ValueAnimator fly = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        fly.setDuration(430);
+        fly.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                float t = (float) a.getAnimatedValue();
+                float x = sx + (tx - sx) * t;
+                // 抛物线：先抬高一点再落到对方头上
+                float y = sy + (ty - sy) * t - dp(38) * (float) Math.sin(Math.PI * t);
+                paper.setX(x - cw / 2f);
+                paper.setY(y - ch / 2f);
+                // 纸片一路翻着飘过去
+                paper.setRotation(-16f * (float) Math.sin(Math.PI * t * 3));
+                paper.setScaleX(1.2f - 0.3f * t);
+                paper.setScaleY(1.2f - 0.3f * t);
+            }
+        });
+        fly.addListener(new android.animation.AnimatorListenerAdapter() {
+            public void onAnimationEnd(android.animation.Animator a) {
+                paper.animate().alpha(0f).setDuration(110).start();
+                handler.postDelayed(new Runnable() {
+                    public void run() { if (fxLayer != null) fxLayer.removeView(paper); }
+                }, 130);
+                burstWrapperBits(tx, ty);
+                // 受击方被糊一脸：左右晃一下
+                try {
+                    ta.animate().translationX(dp(7)).setDuration(55).withEndAction(new Runnable() {
+                        public void run() {
+                            ta.animate().translationX(-dp(6)).setDuration(55).withEndAction(new Runnable() {
+                                public void run() {
+                                    ta.animate().translationX(0f).setDuration(80).start();
+                                }
+                            }).start();
+                        }
+                    }).start();
+                } catch (Throwable ignored) {}
+                // 一层暖白闪光压在受击者身上
+                View warm = new View(GameActivity.this);
+                android.graphics.drawable.GradientDrawable wb = new android.graphics.drawable.GradientDrawable();
+                wb.setCornerRadius(dp(12));
+                wb.setColor(0x66FFE3A8);
+                warm.setBackground(wb);
+                int fw = Math.max(dp(92), ta.getWidth());
+                int fh = Math.max(dp(52), ta.getHeight());
+                warm.setLayoutParams(new android.widget.FrameLayout.LayoutParams(fw, fh));
+                warm.setX(tx - fw / 2f);
+                warm.setY(ty - fh / 2f);
+                warm.setAlpha(0.8f);
+                warm.setClickable(false);
+                fxLayer.addView(warm);
+                warm.animate().alpha(0f).setDuration(230).start();
+                handler.postDelayed(new Runnable() {
+                    public void run() { if (fxLayer != null) fxLayer.removeView(warm); }
+                }, 260);
+            }
+        });
+        fly.start();
+    }
+
+    /** 糖纸落点炸开的碎纸：一片片翻着往下掉 */
+    private void burstWrapperBits(float cx, float cy) {
+        if (fxLayer == null) return;
+        java.util.Random rnd = new java.util.Random();
+        for (int i = 0; i < 8; i++) {
+            final View bit = new View(this);
+            android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+            b.setCornerRadius(dp(1));
+            b.setColor(i % 2 == 0 ? 0xFFFFF4DE : 0xFFFFD98A);
+            bit.setBackground(b);
+            final int bw = dp(8), bh = dp(5);
+            bit.setLayoutParams(new android.widget.FrameLayout.LayoutParams(bw, bh));
+            bit.setX(cx - bw / 2f);
+            bit.setY(cy - bh / 2f);
+            bit.setClickable(false);
+            fxLayer.addView(bit);
+            final float ang = (float) (rnd.nextDouble() * Math.PI * 2);
+            final float dist = dp(16 + rnd.nextInt(22));
+            final float spin = 160f + rnd.nextInt(180);
+            android.animation.ValueAnimator v = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            v.setDuration(300 + rnd.nextInt(120));
+            v.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                    float t = (float) a.getAnimatedValue();
+                    bit.setX(cx - bw / 2f + (float) Math.cos(ang) * dist * t);
+                    bit.setY(cy - bh / 2f + (float) Math.sin(ang) * dist * t + dp(18) * t * t);
+                    bit.setRotation(spin * t);
+                    bit.setAlpha(1f - t);
+                }
+            });
+            v.start();
+            handler.postDelayed(new Runnable() {
+                public void run() { if (fxLayer != null) fxLayer.removeView(bit); }
+            }, 460);
+        }
+    }
+
+    /** 吃糖剥下糖纸：头像上飘一层金色「＋糖纸」，外面收一圈金环 */
+    @Override
+    public void wrapperGain(final Player p) {
+        if (!fxOn()) return;
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    View anchor = playerAnchor(p);
+                    showFloatTextAt(anchor, "＋糖纸", 0xFFFFC64A, 1.1f);
+                    playGoldRing(anchor);
+                } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    private void playGoldRing(View anchor) {
+        if (fxLayer == null || anchor == null || anchor.getWidth() <= 0) return;
+        int[] base = new int[2];
+        fxLayer.getLocationInWindow(base);
+        int[] loc = new int[2];
+        anchor.getLocationInWindow(loc);
+        final float cx = loc[0] - base[0] + anchor.getWidth() / 2f;
+        final float cy = loc[1] - base[1] + anchor.getHeight() / 2f;
+        final int size = Math.max(anchor.getWidth(), anchor.getHeight()) + dp(16);
+        View ring = new View(this);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(0x22FFC64A);
+        bg.setStroke(dp(2), 0xDDFFC64A);
+        ring.setBackground(bg);
+        ring.setLayoutParams(new android.widget.FrameLayout.LayoutParams(size, size));
+        ring.setX(cx - size / 2f);
+        ring.setY(cy - size / 2f);
+        ring.setScaleX(1.35f);
+        ring.setScaleY(1.35f);
+        ring.setAlpha(0f);
+        ring.setClickable(false);
+        fxLayer.addView(ring);
+        ring.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start();
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                if (fxLayer == null) return;
+                ring.animate().alpha(0f).setDuration(220).start();
+                handler.postDelayed(new Runnable() {
+                    public void run() { if (fxLayer != null) fxLayer.removeView(ring); }
+                }, 240);
+            }
+        }, 260);
+    }
+
     private void playCardFly(final Player owner, final CardDef card, final View target) {
         runOnUiThread(new Runnable() {
             public void run() {
