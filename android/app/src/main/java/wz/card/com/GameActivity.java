@@ -1777,6 +1777,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (playFxOn() && owner != null) {
             try { playCardFly(owner, card, cell); } catch (Throwable ignored) {}
         }
+        // 拖拉机、屎一样的铲车共用同一个载具音效：出牌就响，打没打出伤害、牌有没有被滑飞都照放
+        if (card != null && ("tuolaji".equals(card.id) || "chanche".equals(card.id))) {
+            try { sfx("spade"); } catch (Throwable ignored) {}
+        }
         if (isDef && fxOn() && owner != null) {
             try { playShieldRing(owner, defKindOf(card)); } catch (Throwable ignored) {}
         }

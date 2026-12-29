@@ -2009,7 +2009,6 @@ public class GameEngine {
         Mods.playPackSfx();
         final Skill skill = card.skills[skillIdx];
         me.notePlayed(card);
-        if ("chanche".equals(card.id)) host.sfx("spade");
         if (card.disguised) { handleDisguise(me, card); return; }
         // 小苏打诅咒：被诅咒者主动打出的任何牌（含防御牌）都被滑飞；手里有拖布或抹布可挡一次
         if (me.curseSlideLeft > 0) {
@@ -2571,7 +2570,6 @@ public class GameEngine {
         }
         final Skill skill = card.skills[si];
         p.notePlayed(card);
-        if ("chanche".equals(card.id)) host.sfx("spade");
         if (card.disguised) { handleDisguise(p, card); return; }
         // 彻底疯狂：铁架子/桌凳 3 物理、垫子 2 魔法，当攻击牌打；狂轰乱炸简单/普通非疯狂桌凳同理
         if ((crazyChaos() && chaosAttackCard(card.id)) || deskStoolAttackNow(card.id)) {

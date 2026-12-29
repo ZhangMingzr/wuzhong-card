@@ -22,7 +22,7 @@ import android.widget.TextView;
 public class UpdateNotice {
 
     /** 这一版公告的标识：改版本时换成新版本号，老标记自动失效 */
-    private static final String NOTICE_KEY = "2.3.177b";
+    private static final String NOTICE_KEY = "2.3.177c";
     private static String keyCache = null;
     private static final String PREFS = "wz_notice";
 
@@ -34,7 +34,8 @@ public class UpdateNotice {
             "控人 / 回血 / 穿戴各有专属提示",
             "出牌飞行重做：真飞过去再砸下",
             "修 502 胶水：螺丝刀拆掉后不再被控",
-            "按键音已去掉"
+            "按键音已去掉",
+            "拖拉机和铲车共用一个音效"
     };
 
     private static final String[] DETAILS = new String[]{
@@ -45,7 +46,8 @@ public class UpdateNotice {
             "被控的人会亮一圈紫环加两条定身横杠；回血是绿字 +N 配绿色光点上浮；穿戴类牌打出时牌位收一圈金环并轻轻上扬。",
             "出牌先向后撤一点再射出去，飞得远的会留拖尾；飞行时长按距离分档，落点放大→下压→回正的挤压回弹，不再是一路平移过去。",
             "这是真 bug：用螺丝刀挡 502 胶水这类控制牌时，牌虽然被拆掉了，控制仍然结算到身上。现在拆掉控制牌后控制一起作废，两张都进弃牌堆，日志写明「控制被挡掉」。",
-            "按钮、菜单、模式页点击不再出声，只保留按压的视觉回弹；命中、防御、各牌专属音效不变，BGM 不变。"
+            "按钮、菜单、模式页点击不再出声，只保留按压的视觉回弹；命中、防御、各牌专属音效不变，BGM 不变。",
+            "拖拉机、屎一样的铲车改用同一个音效，出牌就响：打没打出伤害、被小苏打滑飞、极寒里滑飞或冻坏，都照样放这一声（「新版音效」开关关掉时按设置不出专属音）。"
     };
 
     /** 公告标记：版本号 + 公告编号组合。版本号不变时，只要改 NOTICE_KEY 就会重新弹一次；
