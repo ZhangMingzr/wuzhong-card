@@ -7481,8 +7481,53 @@ public class GameEngine {
             host.log(self.name + "用【钓钩尺】钩走了" + t.name + "的弹药 " + v);
             return true;
         }
+        // 挂在身上的装备也算增益：370安全卫士、免魔口罩/耳机、跟我跑、反弹甲、物防装这些都要能钩走
+        if (stealEquipBuff(self, t)) return true;
         host.log(t.name + "身上没有增益，钩了个空");
         return false;
+    }
+
+    /** 钓钩尺：从对方场上挑一件增益装备搬到自身上，并把挂在对方身上的数值一并撤掉 */
+    private boolean stealEquipBuff(Player self, Player t) {
+        if (t.equips == null || t.equips.isEmpty()) return false;
+        for (int i = 0; i < t.equips.size(); i++) {
+            CardDef e = t.equips.get(i);
+            if (e == null) continue;
+            Skill es = null;
+            for (Skill sk : e.skills) if ("equip".equals(sk.type)) { es = sk; break; }
+            if (es == null) continue;
+            // 免死/复活类的不是「增益」而是保命件，五中战旗也不动，避免牵出复活与免伤口径
+            if ("reviveOnce".equals(es.eq) || "deathsave".equals(es.eq) || "wuzhongqiqi".equals(e.id)) continue;
+            t.equips.remove(i);
+            clearEquipBuff(t, es);
+            applyEquip(self, e, es);
+            host.log(self.name + "用【钓钩尺】把" + t.name + "的【" + e.name + "】钩了过来");
+            return true;
+        }
+        return false;
+    }
+
+    /** 把某件装备挂在原主身上的效果撤掉（装备牌本身已经被钩走） */
+    private void clearEquipBuff(Player p, Skill sk) {
+        if (p == null || sk == null) return;
+        String eq = sk.eq;
+        if (eq == null) return;
+        if ("ondraw".equals(eq)) p.ondraw = false;
+        else if ("perm_dmg_x2".equals(eq)) p.dmgX2 = false;
+        else if ("immune_ctrl".equals(eq)) { p.immuneCtrlForever = false; p.immuneControl = false; p.warmCold = false; }
+        else if ("immune_neg".equals(eq)) p.immuneNegAll = false;
+        else if ("bonusdmg".equals(eq)) {
+            p.bonusDmg = Math.max(0, p.bonusDmg - sk.val);
+            p.wzFlagDmg = Math.max(0, p.wzFlagDmg - sk.val);
+        } else if ("immuno_magic".equals(eq)) p.immunoMagic = Math.max(0, p.immunoMagic - sk.turns);
+        else if ("headphoneMagic".equals(eq)) p.headphoneMagic = 0;
+        else if ("reflectAllMagic".equals(eq)) p.reflectAllMagic = 0;
+        else if ("physBlock1".equals(eq)) {
+            if (sk.equipPersist) p.permPhysBlock = Math.max(0, p.permPhysBlock - 1);
+            else p.physBlock = Math.max(0, p.physBlock - 1);
+        } else if ("physBlock2".equals(eq)) p.physBlock = Math.max(0, p.physBlock - (sk.physBlockVal > 0 ? sk.physBlockVal : 2));
+        else if ("shovelSnow3".equals(eq)) p.snowToolTurns = 0;
+        else if ("kouzhaoArmor".equals(eq)) p.maskMagic = 0;
     }
 
     /** 哇哇鱼被动：把身上所有负面清掉 */
