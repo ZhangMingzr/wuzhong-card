@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
         atlp.leftMargin = dp(3);
         activityBtn.addView(activityText, atlp);
         activityLabel = activityText;
-        activityBtn.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(activityBtn, new View.OnClickListener() {
             public void onClick(View v) { openActivityGift(); }
         });
         LinearLayout.LayoutParams ablp = new LinearLayout.LayoutParams(
@@ -313,7 +313,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         ltlp.leftMargin = dp(4);
         labBtn.addView(labText, ltlp);
-        labBtn.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(labBtn, new View.OnClickListener() {
             public void onClick(View v) {
                 try {
                     startActivity(new android.content.Intent(MainActivity.this, LabActivity.class));
@@ -341,14 +341,13 @@ public class MainActivity extends Activity {
         playerPill.setGravity(Gravity.CENTER_VERTICAL);
         playerPill.setPadding(dp(7), dp(5), dp(14), dp(5));
         playerPill.setBackground(roundBg(0x8C0A0C12, 22, 0, 0));
-        playerPill.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(playerPill, new View.OnClickListener() {
             public void onClick(View v) { openProfile(); }
         });
 
         avatarBox = new FrameLayout(this);
         avatarBox.setBackground(roundBg(0xFF3C4456, 16, 0x50FFFFFF, 1));
-        avatarBox.setClickable(true);
-        avatarBox.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(avatarBox, new View.OnClickListener() {
             public void onClick(View v) { openProfile(); }
         });
         playerPill.addView(avatarBox, new LinearLayout.LayoutParams(dp(30), dp(30)));
@@ -373,7 +372,7 @@ public class MainActivity extends Activity {
         pnp.leftMargin = dp(8);
         playerPill.addView(pname, pnp);
         pname.setClickable(true);
-        pname.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(pname, new View.OnClickListener() {
             public void onClick(View v) { openProfile(); }
         });
         nameView = pname;
@@ -410,28 +409,40 @@ public class MainActivity extends Activity {
         rowH = Math.max(40, Math.min(52, rowH));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(menuRow("target", "训练场", null, false, new View.OnClickListener() {
+        final List<View> rows = new ArrayList<>();
+        rows.add(menuRow("target", "训练场", null, false, new View.OnClickListener() {
             public void onClick(View v) { openTrainMode = true; showNumPick(); }
         }));
-        col.addView(menuRow("people", "联机对战", null, false, new View.OnClickListener() {
+        rows.add(menuRow("people", "联机对战", null, false, new View.OnClickListener() {
             public void onClick(View v) {
                 // 当前模式不支持联机也照样能点进来：不支持的项在房间地图选择里灰掉，不在这里拦
                 startActivity(new Intent(MainActivity.this, LobbyActivity.class));
             }
         }));
-        col.addView(menuRow("crate", "市场", "交易行 · 挂单", true, new View.OnClickListener() {
+        rows.add(menuRow("crate", "市场", "交易行 · 挂单", true, new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, MarketActivity.class));
             }
         }));
-        col.addView(menuRow("cards", "图鉴", "全部牌 · 技能说明", false, new View.OnClickListener() {
+        rows.add(menuRow("cards", "图鉴", "全部牌 · 技能说明", false, new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, CodexActivity.class));
             }
         }));
-        col.addView(menuRow("gear", "设置", null, false, new View.OnClickListener() {
+        rows.add(menuRow("gear", "设置", null, false, new View.OnClickListener() {
             public void onClick(View v) { showSettings(); }
         }));
+        for (View r : rows) col.addView(r);
+        // 主菜单各行错峰入场：淡入 + 上移归位，与按压缩放互不干扰
+        for (int i = 0; i < rows.size(); i++) {
+            final View r = rows.get(i);
+            final int delay = 60 + i * 40;
+            r.setAlpha(0f);
+            r.setTranslationY(dp(12));
+            r.postDelayed(new Runnable() { public void run() {
+                r.animate().alpha(1f).translationY(0f).setDuration(220).start();
+            } }, delay);
+        }
 
         col.setPadding(0, 0, 0, dp(6));
         android.widget.ScrollView colScroll = new android.widget.ScrollView(this);
@@ -456,7 +467,7 @@ public class MainActivity extends Activity {
         start.setPadding(dp(18), dp(4), dp(18), dp(4));
         android.graphics.drawable.GradientDrawable sg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFFFF9C3E, 0xFFE95808});
+                new int[]{UiKit.mix(0xFFE95808, 0xFFFFFFFF, 0.22f), 0xFFE95808});
         sg.setCornerRadius(dp(10));
         sg.setStroke(dp(1), 0xCCFFCD96);
         start.setBackground(sg);
@@ -485,9 +496,9 @@ public class MainActivity extends Activity {
         sub.setTextSize(8);
         sub.setTextColor(0xDD5C2C00);
         start.addView(sub);
-        start.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(start, new View.OnClickListener() {
             public void onClick(View v) { openTrainMode = false; startBattle(); }
-        });
+        }, true);
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(
                 dp(158), dp(56));
         sp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
@@ -508,7 +519,7 @@ public class MainActivity extends Activity {
         hg.setStroke(dp(2), 0x88A9C6E8);
         help.setBackground(hg);
         help.setElevation(dp(4));
-        help.setOnClickListener(new View.OnClickListener() {
+        UiKit.pressable(help, new View.OnClickListener() {
             public void onClick(View v) { showModeHelp(); }
         });
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(dp(44), dp(44));
@@ -839,20 +850,24 @@ public class MainActivity extends Activity {
         boolean tight = true;
         boolean big = rowH >= 50;
         row.setPadding(dp(8), big ? dp(3) : dp(2), dp(12), big ? dp(3) : dp(2));
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF2E3546, 0xFF0D0F15});
-        g.setCornerRadius(dp(10));
-        g.setStroke(dp(1), 0x3DFFFFFF);
-        row.setBackground(g);
+        // 拟物凸起：上亮下暗渐变 + 顶部高光描边；按压凹陷反转
+        android.graphics.drawable.StateListDrawable rowBg = new android.graphics.drawable.StateListDrawable();
+        rowBg.addState(new int[]{android.R.attr.state_pressed},
+                UiKit.grad(0xFF1A2130, 0xFF0B0E14, 10, 0x66000000, 1, this));
+        rowBg.addState(new int[]{android.R.attr.state_enabled},
+                UiKit.grad(0xFF394256, 0xFF12151D, 10, 0x4DFFFFFF, 1, this));
+        rowBg.addState(new int[]{},
+                UiKit.grad(0xFF2E3546, 0xFF0D0F15, 10, 0x3DFFFFFF, 1, this));
+        row.setBackground(rowBg);
         row.setElevation(dp(3));
-        row.setOnClickListener(click);
+        UiKit.pressable(row, click);
 
         FrameLayout plate = new FrameLayout(this);
         android.graphics.drawable.GradientDrawable pg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFFFF9C3E, 0xFFD64A08});
+                new int[]{UiKit.mix(0xFFD64A08, 0xFFFFFFFF, 0.18f), 0xFFD64A08});
         pg.setCornerRadius(dp(8));
+        pg.setStroke(dp(1), 0x55FFCD96);
         plate.setBackground(pg);
         IconView ic = new IconView(this).icon(icon);
         FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(19), dp(19));

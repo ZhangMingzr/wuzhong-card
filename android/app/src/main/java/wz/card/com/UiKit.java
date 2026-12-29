@@ -87,11 +87,80 @@ public final class UiKit {
         return root;
     }
 
+    /** 低对比亚麻/细纹平铺纹理：代码生成的 64×64 噪点小图，只压一点点，避免盖住牌面文字 */
+    private static android.graphics.Bitmap linenTile;
+
+    public static Drawable linen(Context c) {
+        if (linenTile == null) {
+            int n = 64;
+            linenTile = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888);
+            java.util.Random r = new java.util.Random(20261019L);
+            int[] px = new int[n * n];
+            for (int i = 0; i < n; i++) {
+                int y = i / n, x = i % n;
+                int v = r.nextInt(46);
+                // 横向细纹：隔行略亮，模拟织纹
+                int base = (y % 3 == 0) ? 16 : 0;
+                int a = Math.min(30, v + base);
+                px[i] = (a << 24) | 0x00FFFFFF;
+            }
+            linenTile.setPixels(px, 0, n, 0, 0, n, n);
+        }
+        android.graphics.drawable.BitmapDrawable bd =
+                new android.graphics.drawable.BitmapDrawable(c.getResources(), linenTile);
+        bd.setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT);
+        return bd;
+    }
+
     public static LinearLayout panel(Context c, int radiusDp) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(grad(0xF2111925, 0xF20A1018, radiusDp, 0x3DA9C6E8, 1, c));
+        // 拟物面板：上沿提亮、下沿压暗，冷色细描边 + 极淡亚麻纹（贴边裁圆，不冒出方角）
+        box.setBackground(new LinenPanel(c, radiusDp));
         return box;
+    }
+
+    /** 圆角凸起面板 + 平铺亚麻纹，纹理按圆角裁剪 */
+    private static class LinenPanel extends Drawable {
+        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint stroke = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint texPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path clip = new android.graphics.Path();
+        private final android.graphics.RectF r = new android.graphics.RectF();
+        private final float rad;
+
+        LinenPanel(Context c, int radiusDp) {
+            rad = dp(c, radiusDp);
+            fill.setShader(new android.graphics.LinearGradient(0, 0, 0, 1,
+                    new int[]{0xF21B2840, 0xF20A1018}, null,
+                    android.graphics.Shader.TileMode.CLAMP));
+            stroke.setStyle(android.graphics.Paint.Style.STROKE);
+            stroke.setStrokeWidth(dp(c, 1));
+            stroke.setColor(0x55B7D6F2);
+            android.graphics.drawable.BitmapDrawable bd = (android.graphics.drawable.BitmapDrawable) linen(c);
+            texPaint.setShader(new android.graphics.BitmapShader(bd.getBitmap(),
+                    android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT));
+        }
+
+        @Override public void draw(android.graphics.Canvas cv) {
+            r.set(getBounds());
+            clip.reset();
+            clip.addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW);
+            int save = cv.save();
+            cv.clipPath(clip);
+            // 纵向渐变：把 shader 的 0..1 映射到控件高度
+            android.graphics.LinearGradient lg = new android.graphics.LinearGradient(0, r.top, 0, r.bottom,
+                    new int[]{0xF21B2840, 0xF20A1018}, null, android.graphics.Shader.TileMode.CLAMP);
+            fill.setShader(lg);
+            cv.drawRect(r, fill);
+            cv.drawRect(r, texPaint);
+            cv.restoreToCount(save);
+            cv.drawRoundRect(r, rad, rad, stroke);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     public static TextView text(Context c, CharSequence s, float sizeSp, int color, boolean bold) {
@@ -157,17 +226,55 @@ public final class UiKit {
         b.setClickable(true);
         b.setFocusable(true);
         b.setBackground(buttonBg(c, base, strong));
-        b.setOnTouchListener(new View.OnTouchListener() {
-            public boolean onTouch(View v, android.view.MotionEvent e) {
-                if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.setAlpha(0.82f);
-                else if (e.getAction() == android.view.MotionEvent.ACTION_UP
-                        || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.setAlpha(1f);
-                return false;
-            }
-        });
+        // 按钮文字压一道暗色阴影，保证渐变底上立体可读
+        if (Build.VERSION.SDK_INT >= 21) {
+            b.setShadowLayer(dp(c, 1), 0, dp(c, 1), 0x99000000);
+        }
+        pressable(b, null);
         return b;
     }
 
+    /**
+     * 统一按压反馈：按下缩到 0.94，抬手 1.03 回弹到 1.0（overshoot）。
+     * 触摸监听返回 false，不拦截 onClick；传 null 表示只挂按压手感、点击另设。
+     */
+    public static void pressable(final View v, final View.OnClickListener l) {
+        pressable(v, l, false);
+    }
+
+    /**
+     * 统一按压反馈：按下缩到 0.96，抬手 1.03 回弹到 1.0（overshoot），不出声。
+     * hard=true 用于「开始对战 / 兑换 / 领取」这类主操作，按压幅度略大。
+     */
+    public static void pressable(final View v, final View.OnClickListener l, final boolean hard) {
+        v.setClickable(true);
+        v.setFocusable(true);
+        final float down = hard ? 0.93f : 0.96f;
+        v.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View view, android.view.MotionEvent e) {
+                int a = e.getAction();
+                if (a == android.view.MotionEvent.ACTION_DOWN) {
+                    view.animate().scaleX(down).scaleY(down).setDuration(hard ? 55 : 60).start();
+                } else if (a == android.view.MotionEvent.ACTION_UP) {
+                    view.animate().scaleX(1.03f).scaleY(1.03f).setDuration(70).withEndAction(new Runnable() {
+                        public void run() {
+                            view.animate().scaleX(1f).scaleY(1f).setDuration(70).start();
+                        }
+                    }).start();
+                } else if (a == android.view.MotionEvent.ACTION_CANCEL) {
+                    view.animate().scaleX(1.03f).scaleY(1.03f).setDuration(70).withEndAction(new Runnable() {
+                        public void run() {
+                            view.animate().scaleX(1f).scaleY(1f).setDuration(70).start();
+                        }
+                    }).start();
+                }
+                return false;
+            }
+        });
+        if (l != null) v.setOnClickListener(l);
+    }
+
+    /** 拟物凸起按钮背景：上亮下暗渐变 + 顶部高光描边，按压凹陷反转 */
     private static Drawable buttonBg(Context c, int base, boolean strong) {
         StateListDrawable s = new StateListDrawable();
         if ((base >>> 24) == 0) {
@@ -177,13 +284,15 @@ public final class UiKit {
                     grad(0x14FFFFFF, 0x0D0A1018, 10, 0x33A9C6E8, 1, c));
             return s;
         }
-        int top = mix(base, Color.WHITE, strong ? 0.10f : 0.16f);
-        int bottom = mix(base, Color.BLACK, strong ? 0.12f : 0.22f);
-        int pressedTop = mix(base, Color.BLACK, 0.16f);
-        int pressedBottom = mix(base, Color.BLACK, 0.30f);
-        int edge = mix(base, Color.WHITE, strong ? 0.42f : 0.30f);
+        // 常态：顶部偏亮、底部偏暗，描边提亮一圈，模拟凸起受光
+        int top = mix(base, Color.WHITE, strong ? 0.22f : 0.18f);
+        int bottom = mix(base, Color.BLACK, strong ? 0.16f : 0.22f);
+        // 按压：上暗下亮、描边压暗，像按下去一颗物理键
+        int pressedTop = mix(base, Color.BLACK, 0.18f);
+        int pressedBottom = mix(base, Color.BLACK, 0.34f);
+        int edge = mix(base, Color.WHITE, strong ? 0.46f : 0.32f);
         s.addState(new int[]{android.R.attr.state_pressed},
-                grad(pressedTop, pressedBottom, 10, 0x99FFFFFF, 1, c));
+                grad(pressedTop, pressedBottom, 10, 0x66000000, 1, c));
         s.addState(new int[]{android.R.attr.state_enabled},
                 grad(top, bottom, 10, (edge & 0x00FFFFFF) | 0x66000000, 1, c));
         s.addState(new int[]{},
@@ -276,7 +385,7 @@ public final class UiKit {
         });
 
         FrameLayout panel = new FrameLayout(a);
-        panel.setBackground(grad(0xF7111925, 0xF70A1018, 16, 0x55A9C6E8, 1, a));
+        panel.setBackground(grad(0xF71B2840, 0xF70A1018, 16, 0x66B7D6F2, 1, a));
         panel.setClickable(true);
         panel.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { /* 吃掉点击，不关窗 */ }
@@ -310,6 +419,17 @@ public final class UiKit {
             win.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT);
         }
+        // 弹窗入场：0.94 → 1.06 → 1.0 overshoot，卡片像真的从桌面浮起来
+        panel.setScaleX(0.94f);
+        panel.setScaleY(0.94f);
+        panel.setAlpha(0f);
+        panel.animate().scaleX(1.06f).scaleY(1.06f).alpha(1f).setDuration(150)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    public void run() {
+                        panel.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+                    }
+                }).start();
         Fullscreen.applyDialog(a, d);
         return d;
     }

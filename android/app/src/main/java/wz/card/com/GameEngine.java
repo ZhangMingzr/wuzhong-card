@@ -5471,6 +5471,16 @@ public class GameEngine {
             applyControl(attacker, target, atkCard, skill, cb);
         } else if (!target.isAI) {
             host.askDefense(attacker, atkCard, skill, 0, new DefenseCallback() { public void chosen(CardDef defCard, Skill defSkill) {
+                // 螺丝刀拆解：把来袭的控制牌直接拆掉，控制随牌一起作废（原来漏了这一支，卡拆了但人还是被控）
+                if (defCard != null && defSkill != null && defSkill.dismantle) {
+                    int idx = target.hand.indexOf(defCard);
+                    if (idx >= 0) target.hand.remove(idx);
+                    showDefenseCard(target, defCard);
+                    host.log(target.name + "用【" + defCard.name + "】拆掉了" + attacker.name + "的【" + atkCard.name + "】，控制被挡掉！");
+                    game.addDiscard(atkCard); game.addDiscard(defCard);
+                    host.post(wrap(cb), 700);
+                    return;
+                }
                 if (defCard != null && defSkill != null && (defSkill.shieldBy || defSkill.transferAll)) {
                     // 跟我跑 / 校牌：连控制一起转给别人
                     int idx = target.hand.indexOf(defCard);

@@ -1072,6 +1072,20 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private void renderPlayers() {
         playersBox.removeAllViews();
         final Player me = game.players.get(0);
+        // 新被控的人补一次紫色定身标记（视图每帧重建，标记走特效层才不会被清掉）
+        for (final Player p : game.players) {
+            boolean ctrl = p.controlled;
+            if (ctrl && !ctrlMarked.contains(p)) {
+                ctrlMarked.add(p);
+                handler.postDelayed(new Runnable() {
+                    public void run() {
+                        try { if (fxOn()) playControlMark(playerAnchor(p)); } catch (Throwable ignored) {}
+                    }
+                }, 90);
+            } else if (!ctrl) {
+                ctrlMarked.remove(p);
+            }
+        }
         for (Player p : game.players) {
             // 大秦：匈奴撤退/不在场时隐藏头像与血条
             if (p.hungnu && (p.retreated || p.dead || p.hp <= 0)) continue;
@@ -1741,17 +1755,36 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         bg.setCornerRadius(dp(6));
         iv.setBackground(bg);
         final int cardW = Math.max(dp(30), w);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW, battleCardH);
+        // 拟物托座：牌下面垫一块带厚度的底座（上沿高光、下沿厚边、投影），牌像放在桌上而不是贴图
+        android.widget.FrameLayout cell = new android.widget.FrameLayout(this);
+        android.graphics.drawable.GradientDrawable seatBg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF33465C, 0xFF16202C});
+        seatBg.setCornerRadius(dp(8));
+        seatBg.setStroke(dp(1), 0x55BFD8F0);
+        cell.setBackground(seatBg);
+        cell.setPadding(dp(2), dp(1), dp(2), dp(3));
+        cell.setClipToPadding(false);
+        if (android.os.Build.VERSION.SDK_INT >= 21) cell.setElevation(dp(4));
+        cell.addView(iv, new android.widget.FrameLayout.LayoutParams(cardW, battleCardH));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                cardW + dp(4), battleCardH + dp(4));
         lp.setMargins(dp(10), dp(2), dp(10), dp(2));
         iv.setTag(Integer.valueOf(cardW));
-        battleBox.addView(iv, lp);
+        cell.setTag(Integer.valueOf(cardW));
+        battleBox.addView(cell, lp);
         sBattleCards.add(card);
         fitBattleRow();
         if (playFxOn() && owner != null) {
-            try { playCardFly(owner, card, iv); } catch (Throwable ignored) {}
+            try { playCardFly(owner, card, cell); } catch (Throwable ignored) {}
         }
         if (isDef && fxOn() && owner != null) {
-            try { playShieldRing(owner); } catch (Throwable ignored) {}
+            try { playShieldRing(owner, defKindOf(card)); } catch (Throwable ignored) {}
+        }
+        // 装备穿戴：牌位一圈金环收紧 + 轻上扬，跟伤害飘字区分开（等布局完成再取坐标）
+        if (fxOn() && owner != null && hasEquip(card)) {
+            handler.postDelayed(new Runnable() {
+                public void run() { try { playEquipRing(iv); } catch (Throwable ignored) {} }
+            }, 80);
         }
     }
 
@@ -1954,6 +1987,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     }
 
     private int fxLive = 0;
+    /** 已经被打过一次定身标记的人，避免每帧重复播 */
+    private final java.util.HashSet<Player> ctrlMarked = new java.util.HashSet<>();
 
     /** 伤害/回血飘字：负数=回血（绿 +N），正数=受伤（红 -N），大伤害字号更大 */
     @Override
@@ -1961,10 +1996,14 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (!fxOn() || amount == 0) return;
         final boolean heal = amount < 0;
         final int val = Math.abs(amount);
+        // 字号档位：轻 1.0 / 中 1.2 / 重 1.5 / 回血 1.15
+        final float sc = heal ? 1.15f : (val >= 5 ? 1.5f : val >= 3 ? 1.2f : 1.0f);
         runOnUiThread(new Runnable() {
             public void run() {
-                if (heal) showFloatText(target, "+" + val, 0xFF5FE08A, val >= 5 ? 1.2f : 1f);
-                else showFloatText(target, "-" + val, 0xFFFF6B52, val >= 5 ? 1.35f : 1f);
+                if (heal) {
+                    showFloatText(target, "+" + val, 0xFF5FE08A, sc);
+                    try { playHealDots(playerAnchor(target)); } catch (Throwable ignored) {}
+                } else showFloatText(target, "-" + val, 0xFFFF6B52, sc);
             }
         });
     }
@@ -1997,9 +2036,17 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         tv.setX(cx - w / 2f);
         tv.setY(cy - h / 2f);
         tv.setClickable(false);
+        // 入场弹跳：0.7 → 1.15 → 1.0，先弹一下再上浮
+        tv.setScaleX(0.7f);
+        tv.setScaleY(0.7f);
         fxLayer.addView(tv);
         fxLive++;
-        tv.animate().translationY(-dp(44)).alpha(0f).setDuration(620)
+        tv.animate().scaleX(1.15f).scaleY(1.15f).setDuration(70).withEndAction(new Runnable() {
+            public void run() {
+                tv.animate().scaleX(1f).scaleY(1f).setDuration(70).start();
+            }
+        }).start();
+        tv.animate().setStartDelay(120).translationY(-dp(44)).alpha(0f).setDuration(500)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         handler.postDelayed(new Runnable() {
             public void run() {
@@ -2009,8 +2056,19 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         }, 660);
     }
 
-    /** 防御护罩：目标位置亮起一圈蓝环，快扩快收 */
-    private void playShieldRing(Player p) {
+    /** 防御类型：0 格挡 / 1 软防 / 2 闪避 */
+    private int defKindOf(CardDef card) {
+        if (card == null) return 0;
+        for (Skill s : card.skills) {
+            if (!"def".equals(s.type)) continue;
+            if ("dodge".equals(s.defMode)) return 2;
+            if (s.dmg > 0 || s.eleBlock != null || s.defOnly != null) return 0;
+        }
+        return 1;
+    }
+
+    /** 防御护罩：格挡=蓝白盾环+火星，软防=灰蓝波纹内收，闪避=侧身让位+残影+Miss */
+    private void playShieldRing(Player p, int kind) {
         if (fxLayer == null) return;
         int[] base = new int[2];
         fxLayer.getLocationInWindow(base);
@@ -2023,27 +2081,229 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             cx = loc[0] - base[0] + anchor.getWidth() / 2f;
             cy = loc[1] - base[1] + anchor.getHeight() / 2f;
         }
-        final int size = dp(76);
+
+        if (kind == 2) {
+            // 闪避：目标侧身让开 + 残影淡出 + 蓝色 Miss
+            if (anchor != null) {
+                try {
+                    anchor.animate().translationX(dp(18)).setDuration(90).withEndAction(new Runnable() {
+                        public void run() {
+                            anchor.animate().translationX(0f).setDuration(140).start();
+                        }
+                    }).start();
+                } catch (Throwable ignored) {}
+            }
+            int gw = dp(64), gh = dp(48);
+            View ghost = new View(this);
+            android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable();
+            gb.setCornerRadius(dp(8));
+            gb.setColor(0x3A8AC6FF);
+            ghost.setBackground(gb);
+            ghost.setLayoutParams(new android.widget.FrameLayout.LayoutParams(gw, gh));
+            ghost.setX(cx - gw / 2f);
+            ghost.setY(cy - gh / 2f);
+            ghost.setAlpha(0.55f);
+            ghost.setClickable(false);
+            fxLayer.addView(ghost);
+            ghost.animate().x(cx - gw / 2f + dp(22)).alpha(0f).setDuration(260).start();
+            handler.postDelayed(new Runnable() { public void run() {
+                try { fxLayer.removeView(ghost); } catch (Throwable ignored) {}
+            } }, 300);
+            showFloatTextAt(anchor, "Miss", 0xFF6FB6FF, 1.15f);
+            return;
+        }
+
+        final boolean block = kind == 0;
+        final int size = dp(block ? 80 : 96);
         final View ring = new View(this);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setStroke(dp(3), 0xCC6FB6FF);
-        bg.setColor(0x2A6FB6FF);
+        if (block) {
+            bg.setStroke(dp(4), 0xEEEAF4FF);
+            bg.setColor(0x3390C4FF);
+        } else {
+            bg.setStroke(dp(2), 0xBB7E93AD);
+            bg.setColor(0x1A7E93AD);
+        }
         ring.setBackground(bg);
         ring.setLayoutParams(new android.widget.FrameLayout.LayoutParams(size, size));
         ring.setX(cx - size / 2f);
         ring.setY(cy - size / 2f);
-        ring.setScaleX(0.5f);
-        ring.setScaleY(0.5f);
-        ring.setAlpha(0.9f);
         ring.setClickable(false);
         fxLayer.addView(ring);
-        ring.animate().scaleX(1.15f).scaleY(1.15f).alpha(0f).setDuration(320)
+
+        if (block) {
+            // 格挡：盾环快胀后收回，四角火星向外溅
+            ring.setScaleX(0.5f); ring.setScaleY(0.5f); ring.setAlpha(1f);
+            ring.animate().scaleX(1.18f).scaleY(1.18f).alpha(0f).setDuration(260)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            handler.postDelayed(new Runnable() { public void run() {
+                try { fxLayer.removeView(ring); } catch (Throwable ignored) {}
+            } }, 300);
+            for (int i = 0; i < 5; i++) {
+                final double ang = Math.toRadians(-90 + i * 45 + (i % 2 == 0 ? 12 : -12));
+                final View spark = new View(this);
+                android.graphics.drawable.GradientDrawable sb = new android.graphics.drawable.GradientDrawable();
+                sb.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                sb.setColor(i % 2 == 0 ? 0xFFFFE6A8 : 0xFFFFF2CC);
+                spark.setBackground(sb);
+                int ss = dp(4);
+                spark.setLayoutParams(new android.widget.FrameLayout.LayoutParams(ss, ss));
+                spark.setX(cx - ss / 2f);
+                spark.setY(cy - ss / 2f);
+                spark.setAlpha(1f);
+                spark.setClickable(false);
+                fxLayer.addView(spark);
+                spark.animate().x(cx - ss / 2f + (float) (Math.cos(ang) * dp(46)))
+                        .y(cy - ss / 2f + (float) (Math.sin(ang) * dp(46)))
+                        .alpha(0f).setDuration(240)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                handler.postDelayed(new Runnable() { public void run() {
+                    try { fxLayer.removeView(spark); } catch (Throwable ignored) {}
+                } }, 270);
+            }
+        } else {
+            // 软防：波纹从外向内收，收完淡掉（不弹开，表现"卸掉力道"）
+            ring.setScaleX(1.22f); ring.setScaleY(1.22f); ring.setAlpha(0.95f);
+            ring.animate().scaleX(0.86f).scaleY(0.86f).alpha(0f).setDuration(300)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            handler.postDelayed(new Runnable() { public void run() {
+                try { fxLayer.removeView(ring); } catch (Throwable ignored) {}
+            } }, 340);
+        }
+    }
+
+    /** 这张牌是不是装备/穿戴类 */
+    private boolean hasEquip(CardDef card) {
+        if (card == null) return false;
+        for (Skill s : card.skills) if ("equip".equals(s.type)) return true;
+        return false;
+    }
+
+    /** 装备穿戴：一圈金环由外向内收紧，同时牌位轻上扬再落定 */
+    private void playEquipRing(final View card) {
+        if (fxLayer == null || card == null || card.getWidth() <= 0) return;
+        int[] base = new int[2];
+        fxLayer.getLocationInWindow(base);
+        int[] loc = new int[2];
+        card.getLocationInWindow(loc);
+        float cx = loc[0] - base[0] + card.getWidth() / 2f;
+        float cy = loc[1] - base[1] + card.getHeight() / 2f;
+        int size = Math.max(dp(56), Math.round(Math.max(card.getWidth(), card.getHeight()) * 1.35f));
+        final View ring = new View(this);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setStroke(dp(3), 0xFFF5C86B);
+        bg.setColor(0x00FFFFFF);
+        ring.setBackground(bg);
+        ring.setLayoutParams(new android.widget.FrameLayout.LayoutParams(size, size));
+        ring.setX(cx - size / 2f);
+        ring.setY(cy - size / 2f);
+        ring.setScaleX(1.35f);
+        ring.setScaleY(1.35f);
+        ring.setAlpha(0.95f);
+        ring.setClickable(false);
+        fxLayer.addView(ring);
+        ring.animate().scaleX(1f).scaleY(1f).alpha(0f).setDuration(300)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         handler.postDelayed(new Runnable() {
             public void run() { try { fxLayer.removeView(ring); } catch (Throwable ignored) {} }
-        }, 360);
+        }, 330);
+        try {
+            card.animate().translationY(-dp(6)).setDuration(100).withEndAction(new Runnable() {
+                public void run() { card.animate().translationY(0f).setDuration(130).start(); }
+            }).start();
+        } catch (Throwable ignored) {}
     }
+
+    /** 回血：绿色光点自下滑上浮并淡出，配合 +N 飘字 */
+    private void playHealDots(View anchor) {
+        if (fxLayer == null) return;
+        int[] base = new int[2];
+        fxLayer.getLocationInWindow(base);
+        float cx = fxLayer.getWidth() / 2f, cy = fxLayer.getHeight() / 3f;
+        if (anchor != null && anchor.getWidth() > 0) {
+            int[] loc = new int[2];
+            anchor.getLocationInWindow(loc);
+            cx = loc[0] - base[0] + anchor.getWidth() / 2f;
+            cy = loc[1] - base[1] + anchor.getHeight() * 0.7f;
+        }
+        for (int i = 0; i < 4; i++) {
+            final View dot = new View(this);
+            android.graphics.drawable.GradientDrawable db = new android.graphics.drawable.GradientDrawable();
+            db.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            db.setColor(0xFF5FE08A);
+            dot.setBackground(db);
+            int ds = dp(5);
+            dot.setLayoutParams(new android.widget.FrameLayout.LayoutParams(ds, ds));
+            float ox = ((i % 2 == 0) ? -1 : 1) * dp(6 + i * 4);
+            dot.setX(cx - ds / 2f + ox);
+            dot.setY(cy - ds / 2f);
+            dot.setAlpha(0.9f);
+            dot.setClickable(false);
+            fxLayer.addView(dot);
+            dot.animate().y(cy - dp(34 + i * 6) - ds / 2f).alpha(0f)
+                    .setStartDelay(i * 45L).setDuration(420)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            handler.postDelayed(new Runnable() {
+                public void run() { try { fxLayer.removeView(dot); } catch (Throwable ignored) {} }
+            }, 520);
+        }
+    }
+
+    /** 被控：坐位蒙一层紫灰 + 紫环 + 两条定身横杠，一眼看出这人动不了 */
+    private void playControlMark(View anchor) {
+        if (fxLayer == null || anchor == null || anchor.getWidth() <= 0) return;
+        int[] base = new int[2];
+        fxLayer.getLocationInWindow(base);
+        int[] loc = new int[2];
+        anchor.getLocationInWindow(loc);
+        final float cx = loc[0] - base[0] + anchor.getWidth() / 2f;
+        final float cy = loc[1] - base[1] + anchor.getHeight() / 2f;
+        final int w = anchor.getWidth(), h = anchor.getHeight();
+        final View layer = new View(this);
+        android.graphics.drawable.GradientDrawable lb = new android.graphics.drawable.GradientDrawable();
+        lb.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        lb.setColor(0x449B7BDA);
+        lb.setStroke(dp(3), 0xCC9B7BDA);
+        layer.setBackground(lb);
+        int size = Math.max(w, h) + dp(18);
+        layer.setLayoutParams(new android.widget.FrameLayout.LayoutParams(size, size));
+        layer.setX(cx - size / 2f);
+        layer.setY(cy - size / 2f);
+        layer.setScaleX(0.8f); layer.setScaleY(0.8f);
+        layer.setAlpha(0f);
+        layer.setClickable(false);
+        fxLayer.addView(layer);
+        layer.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).start();
+        // 1.4s 后收回，靠状态标签继续提示「被控」
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                layer.animate().scaleX(1.25f).scaleY(1.25f).alpha(0f).setDuration(260).start();
+                handler.postDelayed(new Runnable() { public void run() {
+                    try { fxLayer.removeView(layer); } catch (Throwable ignored) {}
+                } }, 300);
+            }
+        }, 1400);
+        // 两条横杠：像被绑住
+        for (int i = 0; i < 2; i++) {
+            final View bar = new View(this);
+            android.graphics.drawable.GradientDrawable bb = new android.graphics.drawable.GradientDrawable();
+            bb.setCornerRadius(dp(2));
+            bb.setColor(0xDD9B7BDA);
+            bar.setBackground(bb);
+            bar.setLayoutParams(new android.widget.FrameLayout.LayoutParams(dp(34), dp(3)));
+            bar.setX(cx - dp(17));
+            bar.setY(cy + (i == 0 ? -dp(7) : dp(5)));
+            bar.setAlpha(0.95f);
+            bar.setClickable(false);
+            fxLayer.addView(bar);
+            handler.postDelayed(new Runnable() { public void run() {
+                try { fxLayer.removeView(bar); } catch (Throwable ignored) {}
+            } }, 1700);
+        }
+    }
+
 
     private int killIdx = 0;
     /** 音效分组：同组随机轮播，避免同一张牌每次都一样 */
@@ -2370,13 +2630,31 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             ax = aw / 2; ay = ah / 3;
         }
 
-        // 1) 冲击圈：红圈由小放大再淡出
-        int ring = dp(84);
+        // 伤害分档：轻 <3 / 中 3-4 / 重 ≥5，爆点尺寸、颜色、震动依次加强
+        boolean heavy = dmg >= 5;
+        boolean mid = dmg >= 3 && dmg < 5;
+        int ring = dp(heavy ? 104 : mid ? 84 : 64);
+        int ringColor = heavy ? 0xFFFFCE6C : 0xCCE74C3C;
+        int fillColor = heavy ? 0x55E74C3C : 0x33E74C3C;
+
+        // 1) 受击后坐：座位朝下方一沉再弹回
+        if (anchor != null) {
+            try {
+                final float dy = dp(heavy ? 10 : 7);
+                anchor.animate().translationY(dy).setDuration(70).withEndAction(new Runnable() {
+                    public void run() {
+                        anchor.animate().translationY(0f).setDuration(120).start();
+                    }
+                }).start();
+            } catch (Throwable ignored) {}
+        }
+
+        // 2) 冲击爆点：中心白闪打底 + 彩色放射圈，快速展开后淡出
         View ringView = new View(this);
         android.graphics.drawable.GradientDrawable ringBg = new android.graphics.drawable.GradientDrawable();
         ringBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        ringBg.setStroke(dp(4), 0xCCE74C3C);
-        ringBg.setColor(0x33E74C3C);
+        ringBg.setStroke(dp(heavy ? 5 : 3), ringColor);
+        ringBg.setColor(fillColor);
         ringView.setBackground(ringBg);
         android.widget.FrameLayout.LayoutParams ringLp = new android.widget.FrameLayout.LayoutParams(ring, ring);
         ringView.setLayoutParams(ringLp);
@@ -2387,7 +2665,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         ringView.setClickable(false);
         fxLayer.addView(ringView);
         android.animation.ValueAnimator ringAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        ringAnim.setDuration(360);
+        ringAnim.setDuration(heavy ? 300 : 240);
         ringAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(android.animation.ValueAnimator a) {
                 float t = (float) a.getAnimatedValue();
@@ -2397,11 +2675,26 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             }
         });
         ringAnim.start();
-        handler.postDelayed(new Runnable() { public void run() { fxLayer.removeView(ringView); } }, 400);
+        handler.postDelayed(new Runnable() { public void run() { fxLayer.removeView(ringView); } }, 360);
 
-        // 2) 受击红闪：目标座位位置一层红色蒙版快速淡出
+        // 3) 首帧白闪：1~2 帧亮白快速退掉，再接红色受击蒙版
         int fw = Math.max(dp(90), anchor != null ? anchor.getWidth() : dp(120));
         int fh = Math.max(dp(50), anchor != null ? anchor.getHeight() : dp(70));
+        View white = new View(this);
+        android.graphics.drawable.GradientDrawable wb = new android.graphics.drawable.GradientDrawable();
+        wb.setCornerRadius(dp(12));
+        wb.setColor(0x66FFFFFF);
+        white.setBackground(wb);
+        white.setLayoutParams(new android.widget.FrameLayout.LayoutParams(fw, fh));
+        white.setX(ax - fw / 2f);
+        white.setY(ay - fh / 2f);
+        white.setAlpha(0.6f);
+        white.setClickable(false);
+        fxLayer.addView(white);
+        white.animate().alpha(0f).setDuration(80).start();
+        handler.postDelayed(new Runnable() { public void run() { fxLayer.removeView(white); } }, 100);
+
+        // 4) 受击红闪：快速淡出
         View flash = new View(this);
         android.graphics.drawable.GradientDrawable flashBg = new android.graphics.drawable.GradientDrawable();
         flashBg.setCornerRadius(dp(12));
@@ -2414,27 +2707,32 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         flash.setClickable(false);
         fxLayer.addView(flash);
         android.animation.ValueAnimator flashAnim = android.animation.ValueAnimator.ofFloat(0.8f, 0f);
-        flashAnim.setDuration(300);
+        flashAnim.setDuration(heavy ? 260 : 220);
         flashAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(android.animation.ValueAnimator a) {
                 flash.setAlpha((float) a.getAnimatedValue());
             }
         });
         flashAnim.start();
-        handler.postDelayed(new Runnable() { public void run() { fxLayer.removeView(flash); } }, 320);
+        handler.postDelayed(new Runnable() { public void run() { fxLayer.removeView(flash); } }, 300);
 
-        // 3) 减血飘字统一走 floatDamage()，这里不再重复画，避免一屏两个数字
+        // 5) 减血飘字统一走 floatDamage()，这里不再重复画，避免一屏两个数字
 
-        // 4) 短促震动：只在打到 3 点以上才震，平时轻打不打扰
+        // 6) 震动按档：轻打不震 / 中 30ms / 重 60ms 两段（短顿 + 回弹）
         if (dmg < 3) return;
         try {
             Object vib = getSystemService(VIBRATOR_SERVICE);
             if (vib instanceof android.os.Vibrator) {
                 android.os.Vibrator v = (android.os.Vibrator) vib;
                 if (android.os.Build.VERSION.SDK_INT >= 26) {
-                    v.vibrate(android.os.VibrationEffect.createOneShot(40, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    if (heavy) {
+                        v.vibrate(android.os.VibrationEffect.createWaveform(
+                                new long[]{0, 30, 40, 30}, new int[]{0, 255, 0, 140}, -1));
+                    } else {
+                        v.vibrate(android.os.VibrationEffect.createOneShot(30, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    }
                 } else {
-                    v.vibrate(40);
+                    v.vibrate(heavy ? 60 : 30);
                 }
             }
         } catch (Throwable ignored) {}
@@ -2518,31 +2816,68 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                             halo.setY(cy - hw / 2f);
                             phantom.setRotation(8f);
 
+                            // 拖尾：飞行途中留 3 枚淡影，近距离不铺，远了才看得出“真飞过去”
+                            final android.view.View[] trail = new android.view.View[3];
+                            final float dist0 = (float) Math.hypot(x1 - x0, y1 - y0);
+                            final boolean useTrail = dist0 > dp(120);
+
                             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-                            va.setDuration(460);
+                            // 飞行时长按距离分档：近 320ms / 远 420ms
+                            va.setDuration(dist0 > dp(260) ? 420 : dist0 > dp(120) ? 380 : 320);
                             va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
                                 public void onAnimationUpdate(android.animation.ValueAnimator a) {
                                     float t = (float) a.getAnimatedValue();
-                                    if (t < 0.28f) {
-                                        // 起手抬起
-                                        float u = t / 0.28f;
-                                        phantom.setX(x0);
-                                        phantom.setY(y0 - dp(8) * u);
-                                        phantom.setScaleX(1f + 0.06f * u);
-                                        phantom.setScaleY(1f + 0.06f * u);
+                                    if (t < 0.22f) {
+                                        // 起手后拉：先往回缩一点再射出（anticipate）
+                                        float u = t / 0.22f;
+                                        float back = (float) Math.sin(u * Math.PI) * dp(10);
+                                        phantom.setX(x0 + (x0 - x1) * 0.04f * (float) Math.sin(u * Math.PI));
+                                        phantom.setY(y0 + back);
+                                        phantom.setScaleX(1f + 0.05f * u);
+                                        phantom.setScaleY(1f + 0.05f * u);
                                         phantom.setRotation(8f * (1f - u));
                                     } else {
-                                        // 飞行 + 落定回弹
-                                        float u = (t - 0.28f) / 0.72f;
+                                        // 飞行 + 落点挤压回弹
+                                        float u = (t - 0.22f) / 0.78f;
                                         float ease = 1f - (float) Math.pow(1f - u, 1.6f);
-                                        float arc = (float) Math.sin(u * Math.PI) * dp(28);
+                                        float arc = (float) Math.sin(u * Math.PI) * dp(30);
                                         phantom.setX(x0 + (x1 - x0) * ease);
-                                        phantom.setY(y0 - dp(8) + (y1 - y0 + dp(8)) * ease - arc);
+                                        phantom.setY(y0 + (y1 - y0) * ease - arc);
                                         phantom.setRotation(8f * (1f - ease));
-                                        float bounce = u < 0.82f ? 1f + 0.10f * (u / 0.82f)
-                                                : 1.10f - 0.10f * ((u - 0.82f) / 0.18f);
+                                        float bounce;
+                                        if (u < 0.7f) bounce = 1f + 0.12f * (u / 0.7f);
+                                        else if (u < 0.9f) bounce = 1.12f - 0.18f * ((u - 0.7f) / 0.2f);
+                                        else bounce = 0.94f + 0.06f * ((u - 0.9f) / 0.1f);
                                         phantom.setScaleX(bounce);
                                         phantom.setScaleY(bounce);
+                                        // 每隔一段距离留一枚拖尾淡影
+                                        if (useTrail && u > 0.2f && u < 0.82f) {
+                                            int idx = u < 0.42f ? 0 : u < 0.62f ? 1 : 2;
+                                            if (trail[idx] == null) {
+                                                View g = new View(GameActivity.this);
+                                                android.graphics.drawable.GradientDrawable gb =
+                                                        new android.graphics.drawable.GradientDrawable();
+                                                gb.setCornerRadius(dp(6));
+                                                gb.setColor(glowColor(card) & 0x00FFFFFF | 0x33000000);
+                                                g.setBackground(gb);
+                                                g.setLayoutParams(new android.widget.FrameLayout.LayoutParams(pw, ph));
+                                                g.setX(phantom.getX());
+                                                g.setY(phantom.getY());
+                                                g.setAlpha(0.28f);
+                                                g.setClickable(false);
+                                                fxLayer.addView(g);
+                                                fxLayer.bringChildToFront(phantom);
+                                                fxLayer.bringChildToFront(halo);
+                                                g.animate().alpha(0f).setDuration(180).start();
+                                                final View gv = g;
+                                                handler.postDelayed(new Runnable() {
+                                                    public void run() {
+                                                        try { fxLayer.removeView(gv); } catch (Throwable ignored) {}
+                                                    }
+                                                }, 200);
+                                                trail[idx] = g;
+                                            }
+                                        }
                                     }
                                     if (t > 0.86f) phantom.setAlpha(1f - (t - 0.86f) / 0.14f);
                                     halo.setAlpha(0.35f * (1f - t * 0.7f));
