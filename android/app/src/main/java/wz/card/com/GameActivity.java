@@ -87,7 +87,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private LinearLayout playersBox;
     private LinearLayout battleBox;
     private int handCardW, handCardH, handStripH, battleCardW, battleCardH;
-    private int battleAreaMaxH = 0;               // 战场区出现过的最大可用高度（牌尺寸只认它，否则会越打越小）
+    private int battleAreaMaxH = 0;               // 战场区出现过的最大可用高度（目标尺寸参考，当帧放不下仍按真实空间缩）
     private LinearLayout handBox;
     private android.widget.FrameLayout fxLayer;   // 飞牌特效层（透明、不拦触摸）
     private SinkFxView sinkFx;                    // 河流战争：卡牌掉水下沉特效层
@@ -969,7 +969,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                         int areaH = battleArea.getHeight() - LOG_H;
                         if (areaH <= 0) return;
                         if (areaH > battleAreaMaxH) battleAreaMaxH = areaH;
-                        clampBattleToArea(battleAreaMaxH);
+                        // 历史最大高度只作目标参考；当帧真放不下（多标签把对手区撑高、战场被挤矮）时，
+                        // 牌必须跟着当帧真实空间缩，否则下半被战场区裁掉；空间恢复后会自动长回目标尺寸。
+                        clampBattleToArea(Math.min(battleAreaMaxH, areaH));
                     }
                 });
 
@@ -1257,7 +1259,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         t.setTextSize(9);
         t.setBackgroundColor(color);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(4), 0, dp(4), 0);
+        t.setSingleLine(true);
+        t.setPadding(dp(4), dp(1), dp(4), dp(1));
         panel.addView(t);
     }
 
@@ -1718,6 +1721,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (newH == battleCardH) return;
         battleCardH = newH;
         battleCardW = Math.max(dp(42), Math.round(newH * 100f / 146f));
+        if (battleBox != null) battleBox.setMinimumHeight(battleCardH);
         for (int i = 0; i < battleBox.getChildCount(); i++) {
             View v = battleBox.getChildAt(i);
             ImageView iv = null;
