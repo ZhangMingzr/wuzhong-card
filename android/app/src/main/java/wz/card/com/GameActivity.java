@@ -1195,7 +1195,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             final TagFlowLayout tagBox = new TagFlowLayout(this);
             tagBox.setMaxRows(3);
             panel.addView(tagBox, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
             if (game.mode == 7) {
                 if (p.jin) addTag(tagBox, "晋", 0xFFF1C40F);
@@ -1252,8 +1252,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             if (p.immuneControl) addTag(tagBox, "免控", 0xFF27AE60);
 
             panel.setTag(p);
-            playersBox.addView(panel, new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            playersBox.addView(panel);
         }
     }
 

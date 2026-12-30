@@ -39,22 +39,26 @@ public class TagFlowLayout extends ViewGroup {
         rowHeights.clear();
         int padL = getPaddingLeft(), padT = getPaddingTop();
         int padR = getPaddingRight(), padB = getPaddingBottom();
-        int maxW = MeasureSpec.getSize(widthSpec) - padL - padR;
-        if (maxW < 0) maxW = 0;
+        int mode = MeasureSpec.getMode(widthSpec);
+        int size = MeasureSpec.getSize(widthSpec);
+        int maxW = mode == MeasureSpec.UNSPECIFIED
+                ? Integer.MAX_VALUE : Math.max(0, size - padL - padR);
 
         List<View> row = new ArrayList<View>();
         int rowX = 0;
         int rowH = 0;
+        int longestRowW = 0;
 
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             if (child.getVisibility() == GONE) continue;
-            measureChild(child, widthSpec, heightSpec);
+            measureChild(child, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightSpec);
             int cw = child.getMeasuredWidth();
             int ch = child.getMeasuredHeight();
             if (row.size() > 0 && rowX + cw > maxW) {
                 rows.add(row);
                 rowHeights.add(rowH);
+                longestRowW = Math.max(longestRowW, rowX - gapX);
                 row = new ArrayList<View>();
                 rowX = 0;
                 rowH = 0;
@@ -66,14 +70,21 @@ public class TagFlowLayout extends ViewGroup {
         if (row.size() > 0) {
             rows.add(row);
             rowHeights.add(rowH);
+            longestRowW = Math.max(longestRowW, rowX - gapX);
         }
 
         int totalH = padT + padB;
         int rowsUsed = Math.min(rows.size(), maxRows);
         for (int r = 0; r < rowsUsed; r++) totalH += rowHeights.get(r) + (r > 0 ? gapY : 0);
 
-        int totalW = MeasureSpec.getSize(widthSpec);
-        setMeasuredDimension(totalW, resolveSize(totalH, heightSpec));
+        int totalW;
+        if (mode == MeasureSpec.EXACTLY) {
+            totalW = size;
+        } else {
+            totalW = Math.min(longestRowW + padL + padR,
+                    mode == MeasureSpec.AT_MOST ? size : longestRowW + padL + padR);
+        }
+        setMeasuredDimension(resolveSize(totalW, widthSpec), resolveSize(totalH, heightSpec));
     }
 
     @Override
