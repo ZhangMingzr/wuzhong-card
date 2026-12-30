@@ -1232,16 +1232,18 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 // 保暖不挂标签：校服的保暖看场上装备，扫帚/铁锹/红蓝校服的保暖靠技能卡面说明
             }
             // 装备标签（大连汽水·屁只显示"屁"状态标签；五中战旗只显示"复活"，不再挂装备名）
+            // 多个扫雪工具/铲车合并成一个标签，逐个挂名太占位置
+            boolean hasSnowTool = false, hasTruck = false;
             for (CardDef eq : p.equips) {
                 if ("qishui".equals(eq.id)) continue;
                 if ("wuzhongqiqi".equals(eq.id)) continue;
                 if (isPhysBlockEquip(eq)) continue;   // 防具统一合并成"防御+N"标签
-                if ("chanche".equals(eq.id) || "chanchehong".equals(eq.id)) {
-                    addTag(panel, "铲雪", 0xFF2ECC71); // 铲车：挂铲雪标签，不挂装备名
-                    continue;
-                }
+                if ("chanche".equals(eq.id) || "chanchehong".equals(eq.id)) { hasTruck = true; continue; }
+                if (engine.isSnowToolCard(eq)) { hasSnowTool = true; continue; }
                 addTag(panel, eq.name, 0xFF2ECC71);
             }
+            if (hasSnowTool) addTag(panel, "扫雪", 0xFF2ECC71);
+            if (hasTruck) addTag(panel, "铲雪", 0xFF2ECC71);
             if (p.physBlock > 0) addTag(panel, "防御+" + p.physBlock, 0xFF2ECC71);
             // 大秦·楚汉：加成必须看得见，不然玩家不知道自己是 ×2 还是 +3
             if (p.permPhysBlock > 0) addTag(panel, "永久防御+" + p.permPhysBlock, 0xFF16A085);

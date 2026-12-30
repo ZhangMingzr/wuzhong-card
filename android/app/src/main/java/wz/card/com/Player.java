@@ -85,6 +85,7 @@ public class Player {
     /** 仇恨值：谁成功打过我，我下回合优先打谁 */
     public final java.util.Map<Player,Integer> hate = new java.util.HashMap<Player,Integer>();
     public int physBlock;  // 校服/棉手套：抵消物理伤害次数（抵消后装备消失）
+    public int chancheBlock; // 铲车装备剩余防（自带 3 点，打空才报废；不与其它防具混用）
 
     // 新牌扩展状态
     public int curseSlideLeft;   // 小苏打诅咒剩余回合

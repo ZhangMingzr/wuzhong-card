@@ -2394,8 +2394,9 @@ public class GameEngine {
         if ("physBlock2".equals(skill.eq)) p.physBlock += skill.physBlockVal;
         if ("shovelSnow3".equals(skill.eq)) p.snowToolTurns = 3;
         if ("shovelChanche".equals(skill.eq)) {
-            // 铲车极寒里装备铲雪：保暖 +3 物理防御；防御被打没后铲车一起被打坏、保暖失效
+            // 铲车极寒里装备铲雪：保暖 +3 物理防御；铲车自带的 3 防被打空后铲车一起被打坏、保暖失效
             p.physBlock += 3;
+            p.chancheBlock = 3;
             host.log("【" + card.name + "】铲雪铲出一条道：保暖，物理防御 +3；防御被打没铲车就报废");
         }
         if ("kouzhaoArmor".equals(skill.eq)) p.maskMagic = 1;
@@ -5314,31 +5315,21 @@ public class GameEngine {
                 int val = blockVal(ec);
                 if (val <= 0) continue;
                 if (isPersistEquip(ec)) continue;   // 永久防具不消失
-                if (val <= left) {
+                boolean isTruck = "chanche".equals(ec.id) || "chanchehong".equals(ec.id);
+                int remain = isTruck ? target.chancheBlock : val;
+                if (remain <= left) {
                     target.equips.remove(i);
                     game.addDiscard(ec);
-                    left -= val;
-                    if ("chanche".equals(ec.id) || "chanchehong".equals(ec.id))
+                    left -= remain;
+                    if (isTruck) {
+                        target.chancheBlock = 0;
                         host.log(ec.name + "被打坏了，铲雪保暖也失效了！");
-                    else
+                    } else {
                         host.log(ec.name + "消失了！");
+                    }
                 } else {
+                    if (isTruck) target.chancheBlock -= left;
                     left = 0;
-                }
-            }
-            // 兜底：物理防御已被打空，场上残留的普通可消耗防具一并报废
-            // （分次小额挨打时，整件防具未必在上面的循环里被移除；防归零后铲车的铲雪/保暖必须跟着消失）
-            if (target.physBlock <= 0) {
-                for (int i = target.equips.size() - 1; i >= 0; i--) {
-                    CardDef ec = target.equips.get(i);
-                    if (ec == null || blockVal(ec) <= 0) continue;
-                    if (isPersistEquip(ec)) continue;
-                    target.equips.remove(i);
-                    game.addDiscard(ec);
-                    if ("chanche".equals(ec.id) || "chanchehong".equals(ec.id))
-                        host.log(ec.name + "被打坏了，铲雪保暖也失效了！");
-                    else
-                        host.log(ec.name + "消失了！");
                 }
             }
         }
@@ -7637,7 +7628,7 @@ public class GameEngine {
             else p.physBlock = Math.max(0, p.physBlock - 1);
         } else if ("physBlock2".equals(eq)) p.physBlock = Math.max(0, p.physBlock - (sk.physBlockVal > 0 ? sk.physBlockVal : 2));
         else if ("shovelSnow3".equals(eq)) p.snowToolTurns = 0;
-        else if ("shovelChanche".equals(eq)) p.physBlock = Math.max(0, p.physBlock - 3);
+        else if ("shovelChanche".equals(eq)) { p.physBlock = Math.max(0, p.physBlock - 3); p.chancheBlock = 0; }
         else if ("kouzhaoArmor".equals(eq)) p.maskMagic = 0;
     }
 
