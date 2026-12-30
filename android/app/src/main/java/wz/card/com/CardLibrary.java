@@ -477,7 +477,7 @@ public class CardLibrary {
                 func("手上有光盘就塞进去摸1张；没有光盘就直接掏出一张光盘").setCdDrive()),
             c("tongxianquanzi", "电线杆子的铜线圈子", 3,
                 ctrl("捆住对方3回合，25%概率线断了，控制失败自己还被电掉3血").setCtrlTurns(3).setCtrlBreak(25, 3),
-                ctrl("极寒追加：让对方下次出牌滑倒摔1血").setSlipHp(1).setColdOnly()),
+                ctrl("极寒追加：自己脚下打滑摔倒，把自己控一回合").setSlipHp(1).setColdOnly()),
             c("yigentiaosaojian", "一根条扫剑", 3,
                 atk(3, "phys", "抽人：造成3物理伤害")),
             c("zhongbiaopro", "钟表Pro", 5,

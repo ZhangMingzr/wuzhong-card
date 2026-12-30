@@ -1534,8 +1534,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         }
         // 极寒：扫帚/铁锹/铲车 可以装备在战场，也可以当攻击牌打
         if (game.mode == 1 && engine.isSnowToolCard(card)) {
+            boolean isTruck = "chanche".equals(card.id) || "chanchehong".equals(card.id);
+            String equipLabel = isTruck ? "装备在战场（铲雪保暖）" : "装备在战场（扫雪保暖）";
             UiKit.choice(this, card.name, "选择这张牌的用法",
-                    new String[]{ "装备在战场（扫雪保暖）", "当攻击牌打出", "捏成雪球（放进手牌）" },
+                    new String[]{ equipLabel, "当攻击牌打出", "捏成雪球（放进手牌）" },
                     new UiKit.OnChoice() {
                         public void onChoice(int which) {
                             if (which == 2) { engine.makeSnowball(me, idx); return; }

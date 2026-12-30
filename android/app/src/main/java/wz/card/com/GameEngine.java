@@ -2104,7 +2104,6 @@ public class GameEngine {
         if (game.mode == 1) {
             // 铲车：路面打滑，直接滑飞不造成伤害（选「装备铲雪」时不滑飞）
             if ("chanche".equals(card.id) && !"shovelChanche".equals(skill.eq)) {
-                host.showPlay(me, card, false);
                 host.slideAway(me, card);
                 game.addDiscard(card);
                 host.log("极寒地滑，铲车直接滑飞了，没有造成伤害");
@@ -2113,7 +2112,6 @@ public class GameEngine {
             }
             // 铲车（红星那张）：冰面打滑失控，随机撞死一个活着的人，连自己都算在内（选「装备铲雪」时不打滑）
             if ("chanchehong".equals(card.id) && !"shovelChanche".equals(skill.eq)) {
-                host.showPlay(me, card, false);
                 game.addDiscard(card);
                 host.sfx("chanche_red");
                 slipCrash(me, true);
@@ -2671,7 +2669,6 @@ public class GameEngine {
         if ("attack".equals(skill.type)) {
             // 极寒：铲车滑飞，不造成伤害
             if (game.mode == 1 && "chanche".equals(card.id)) {
-                host.showPlay(p, card, false);
                 host.slideAway(p, card);
                 game.addDiscard(card);
                 host.log(p.name + "的铲车在冰面上直接滑飞，没有造成伤害");
@@ -2680,7 +2677,6 @@ public class GameEngine {
             }
             // 极寒：铲车（红星那张）冰面打滑，随机撞死一个活着的人（含出牌人自己）
             if (game.mode == 1 && "chanchehong".equals(card.id)) {
-                host.showPlay(p, card, false);
                 game.addDiscard(card);
                 host.sfx("chanche_red");
                 slipCrash(p, false);
@@ -5463,12 +5459,17 @@ public class GameEngine {
                                final Skill skill, final Callback cb) {
         noteRound(atkCard);
         maybeSlip(attacker);
-        // 铜线圈子的极寒追加技能：让对方下次出牌滑倒摔 1 血
-        if (skill.slipHp > 0 && targetIn != null && targetIn != attacker) {
+        // 铜线圈子的极寒追加技能：出牌人自己脚下一滑摔倒，控自己一回合
+        if (skill.slipHp > 0) {
             game.addDiscard(atkCard);
-            targetIn.slipLeft = Math.max(targetIn.slipLeft, skill.slipHp);
-            host.log("【极寒】" + attacker.name + "把铜线圈子丢到" + targetIn.name + "脚下，" + targetIn.name + "下次出牌要滑倒摔" + skill.slipHp + "血");
-            host.post(wrap(cb), 600); return;
+            attacker.controlled = true;
+            attacker.ctrlStacks = Math.max(attacker.ctrlStacks + 1, 1);
+            attacker.coldControl = false;
+            attacker.controlSkipped = false;
+            if (attacker.isRemote) sendControlTo(attacker, 1, false);
+            host.log("【极寒】" + attacker.name + "脚下一滑，铜线圈子脱手摔在地上，自己把自己控了一回合");
+            host.render();
+            host.post(wrap(cb), 700); return;
         }
         // 铜线圈子：25% 线断了，控制失败、自己还被电
         if (skill.ctrlBreakPct > 0 && targetIn != null && !targetIn.immuneControl
