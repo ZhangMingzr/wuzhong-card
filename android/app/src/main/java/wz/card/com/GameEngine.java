@@ -4674,7 +4674,8 @@ public class GameEngine {
         if (s.controlAttackerOnDef) return "magic".equals(ele); // 禁止抽音：只收魔法
         if ("special_vaccine".equals(s.defMode)) return false;
         if ("dodge".equals(s.defMode)) {
-            if ("control".equals(s.eleBlock)) return false; // 跑操：控制专用，普通攻击防御不出
+            // 广播/冰吨吨这类只挡控制的闪避牌：控制来袭时可用，普通物理/魔法攻击不出
+            if ("control".equals(s.eleBlock)) return "control".equals(atk.type);
             return true;
         }
         if (s.reflectPhys) {
@@ -5556,6 +5557,7 @@ public class GameEngine {
             CardDef dodge = null; int dodgeIdx = -1;
             for (int i = 0; i < target.hand.size(); i++) {
                 CardDef c = target.hand.get(i);
+                if (game.mode == 1 && isColdDead(c)) continue;   // 极寒冻坏的牌挡不住，AI 不拿它防
                 for (Skill s : c.skills) {
                     if ("def".equals(s.type) && "dodge".equals(s.defMode)) { dodge = c; dodgeIdx = i; break; }
                 }

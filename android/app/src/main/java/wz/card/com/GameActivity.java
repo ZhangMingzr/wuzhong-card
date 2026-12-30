@@ -1222,6 +1222,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 if ("qishui".equals(eq.id)) continue;
                 if ("wuzhongqiqi".equals(eq.id)) continue;
                 if (isPhysBlockEquip(eq)) continue;   // 防具统一合并成"防御+N"标签
+                if ("chanche".equals(eq.id) || "chanchehong".equals(eq.id)) {
+                    addTag(panel, "铲雪", 0xFF2ECC71); // 铲车：挂铲雪标签，不挂装备名
+                    continue;
+                }
                 addTag(panel, eq.name, 0xFF2ECC71);
             }
             if (p.physBlock > 0) addTag(panel, "防御+" + p.physBlock, 0xFF2ECC71);
@@ -1247,7 +1251,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private boolean isPhysBlockEquip(CardDef eq) {
         if (eq == null || eq.skills == null) return false;
         for (Skill sk : eq.skills) {
-            if ("physBlock1".equals(sk.eq) || "physBlock2".equals(sk.eq) || "shovelChanche".equals(sk.eq)) return true;
+            if ("physBlock1".equals(sk.eq) || "physBlock2".equals(sk.eq)) return true;
         }
         return false;
     }
@@ -1305,15 +1309,12 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             // 防御模式：可防御的牌高亮，其他灰
             boolean canDef = false;
             if (defenseMode && meAlive && !engine.isFrozenCard(me, card) && !me.fresh.contains(card)) {
-                if (game.mode == 1 && engine.isColdDead(card)) { /* 极寒冻坏的牌不能拿来防御 */ }
-                else {
                 boolean isCopyDrive = false;
                 for (Skill s : card.skills) if (s.copySkill > 0) isCopyDrive = true;
                 if (isCopyDrive) canDef = true;
                 else for (Skill s : card.skills) if (canPlayerUse(s, defenseAtkSkill, defenseAtkEle, defenseIsControl)) { canDef = true; break; }
                 // 被套麻袋：攻击牌砍碎 / 打飞牌打飞也高亮可选
                 if (!canDef && me.bagged && engine.canBagBreak(card)) canDef = true;
-                }
             }
             iv.setAlpha((myTurn || canDef) ? 1f : 0.35f);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -3304,7 +3305,18 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (me.dead || me.hp <= 0) return;
         CardDef card = me.hand.get(idx);
         if (game.mode == 1 && engine.isFrozenCard(me, card)) { toast("这张牌被冻住了，不能拿来防御"); return; }
-        if (game.mode == 1 && engine.isColdDead(card)) { toast("这张【" + card.name + "】在极寒里冻坏了，不能拿来防御"); return; }
+        if (game.mode == 1 && engine.isColdDead(card)) {
+            // 极寒冻坏的牌：可以点出来，但挡不住，按报废弃掉，来袭的控制/伤害照常生效
+            GameEngine.DefenseCallback cb = defenseCb;
+            defenseCb = null;
+            me.hand.remove(idx);
+            game.addDiscard(card);
+            toast("这张【" + card.name + "】在极寒里冻坏了，挡不住！");
+            if (passBtn != null) passBtn.setText("不出(ESC)");
+            render();
+            if (cb != null) cb.chosen(null, null);
+            return;
+        }
         boolean isCopyDrive = false;
         for (Skill s : card.skills) if (s.copySkill > 0) { isCopyDrive = true; break; }
         if (isCopyDrive) {
