@@ -535,8 +535,8 @@ public class GameEngine {
             }});
         }
 
-        // 三国：同样按「回合」算（六人各行动一次 = 1 回合），伤害×2 和蜀吴同盟都看这个回合数
-        if (game.mode == 7) {
+        // 通用回合计数：在场所有人各行动一次算 1 回合，绕回队首时回合数 +1（所有模式通用）
+        {
             int curIdx = game.turnIdx;
             if (game.lastActorIdx < 0) game.fieldRound = 1;
             else if (curIdx <= game.lastActorIdx) game.fieldRound++;
@@ -546,10 +546,6 @@ public class GameEngine {
         // 操场草坪：按「回合」触发——所有人各行动一次算 1 回合，
         // 玩家走完一圈回到队首时回合数 +1（第 3 回合大风、第 5 回合足球，第 15 回合两个都来）
         if (game.mode == 2) {
-            int curIdx = game.turnIdx;
-            if (game.lastActorIdx < 0) game.fieldRound = 1;
-            else if (curIdx <= game.lastActorIdx) game.fieldRound++;
-            game.lastActorIdx = curIdx;
             final int round = game.fieldRound;
             if (round % 3 == 0) {
                 effects.add(new Runnable() { public void run() { stadiumWind(round); }});
@@ -565,10 +561,6 @@ public class GameEngine {
         // 排球场：同样按「回合」算。第 3、6、9…回合排球砸随机玩家 1 滴血；
         // 第 6、12、18…回合随机玩家被指派去捡球，强制被控一回合
         if (game.mode == 3) {
-            int curIdx = game.turnIdx;
-            if (game.lastActorIdx < 0) game.fieldRound = 1;
-            else if (curIdx <= game.lastActorIdx) game.fieldRound++;
-            game.lastActorIdx = curIdx;
             final int round = game.fieldRound;
             if (round % 3 == 0) {
                 effects.add(new Runnable() { public void run() { volleyHit(round); }});
@@ -580,10 +572,6 @@ public class GameEngine {
 
         // 狂轰乱炸：按「回合」算，第 10 回合后进入彻底疯狂
         if (game.mode == 4) {
-            int curIdx = game.turnIdx;
-            if (game.lastActorIdx < 0) game.fieldRound = 1;
-            else if (curIdx <= game.lastActorIdx) game.fieldRound++;
-            game.lastActorIdx = curIdx;
             if (!game.crazy && game.fieldRound >= 10) {
                 game.crazy = true;
                 effects.add(new Runnable() { public void run() {
@@ -603,10 +591,6 @@ public class GameEngine {
 
         // 四楼大会议室：按「回合」算，每 4 回合老师查岗（结算时查刚过去的那个回合），第 10 回合起闷热
         if (game.mode == 8) {
-            int curIdx = game.turnIdx;
-            if (game.lastActorIdx < 0) game.fieldRound = 1;
-            else if (curIdx <= game.lastActorIdx) game.fieldRound++;
-            game.lastActorIdx = curIdx;
             final int round = game.fieldRound;
             if (round >= 10 && !meetingHeatLogged) {
                 meetingHeatLogged = true;
@@ -622,10 +606,6 @@ public class GameEngine {
 
         // 自定义玩法模式：按「回合」算，每 N 回合全场掉血（自己也能填 0 关掉）
         if (game.mode == 9) {
-            int curIdx = game.turnIdx;
-            if (game.lastActorIdx < 0) game.fieldRound = 1;
-            else if (curIdx <= game.lastActorIdx) game.fieldRound++;
-            game.lastActorIdx = curIdx;
             final int round = game.fieldRound;
             final Mods.Mode cm = Mods.currentMode(Mods.appCtx);
             if (cm != null) {
@@ -5380,7 +5360,7 @@ public class GameEngine {
             target.hate.put(source, (h == null ? 0 : h) + rawDmg);
         }
 
-        // 竹节蛇：被攻击摸一张；黄金竹节蛇是装备，摸完不消失（除非被换掉）
+        // 竹节蛇 / 黄金竹节蛇：被攻击摸牌，摸完装备卸下消失
         if (target.ondraw) {
             int onDrawN = target.ondrawDraw > 1 ? target.ondrawDraw : 1;
             CardDef snakeEquip = ondrawEquip(target);
@@ -5393,7 +5373,8 @@ public class GameEngine {
                 target.ondrawDraw = 0;
                 removeOndrawEquip(target);
                 game.drawCards(target, onDrawN);
-                host.log(target.name + "的竹节蛇触发摸" + onDrawN + "张牌后消失！");
+                String snakeName = snakeEquip != null ? snakeEquip.name : "竹节蛇";
+                host.log(target.name + "的【" + snakeName + "】触发摸" + onDrawN + "张牌后消失！");
             }
             host.render();
         }

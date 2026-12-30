@@ -5182,7 +5182,7 @@ public class GameEngine {
             target.hate.put(source, (h == null ? 0 : h) + rawDmg);
         }
 
-        // 竹节蛇：被攻击摸一张；黄金竹节蛇是装备，摸完不消失（除非被换掉）
+        // 竹节蛇 / 黄金竹节蛇：被攻击摸牌，摸完装备卸下消失
         if (target.ondraw) {
             int onDrawN = target.ondrawDraw > 1 ? target.ondrawDraw : 1;
             CardDef snakeEquip = ondrawEquip(target);
@@ -5195,7 +5195,8 @@ public class GameEngine {
                 target.ondrawDraw = 0;
                 removeOndrawEquip(target);
                 game.drawCards(target, onDrawN);
-                host.log(target.name + "的竹节蛇触发摸" + onDrawN + "张牌后消失！");
+                String snakeName = snakeEquip != null ? snakeEquip.name : "竹节蛇";
+                host.log(target.name + "的【" + snakeName + "】触发摸" + onDrawN + "张牌后消失！");
             }
             host.render();
         }

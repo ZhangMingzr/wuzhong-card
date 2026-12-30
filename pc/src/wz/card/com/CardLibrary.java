@@ -664,7 +664,7 @@ public class CardLibrary {
                 atk(8, "phys", "造成 8 物理伤害，拍晕控 5 回合")
                     .setWithControl().setCtrlTurns(5))),
             c("huangjinzhujieshe", "黄金竹节蛇", 3,
-                equip("ondraw", "装备：被攻击时摸 2 张牌；装备后不消失").setVal2(2).setEquipPersist()),
+                equip("ondraw", "装备：被攻击时摸 2 张牌；摸完消失").setVal2(2)),
             c("chaojizhifeiji", "超级纸飞机", 3,
                 atk(1, "magic", "造成 1 真伤").setTrueDmg()),
             c("zhifeiji", "纸飞机", 1,

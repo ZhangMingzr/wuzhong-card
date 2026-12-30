@@ -89,6 +89,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private boolean activityDestroyed = false;
 
     private LinearLayout playersBox;
+    private android.widget.TextView roundLabel;
     private LinearLayout battleBox;
     private int handCardW, handCardH, handStripH, battleCardW, battleCardH;
     private int battleAreaMaxH = 0;               // 战场区出现过的最大可用高度（目标尺寸参考，当帧放不下仍按真实空间缩）
@@ -820,12 +821,12 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         int screenPx = getResources().getDisplayMetrics().heightPixels;
         float density = getResources().getDisplayMetrics().density;
         int availDp = (int) (screenPx / density);
-        // 手牌条最高 220dp，占屏幕 18%，给中间战场区留足垂直空间
-        handStripH = Math.min(dp(220), (int) (availDp * 0.18f * density + 0.5f));
+        // 手牌条最高 200dp，占屏幕 22%，比例对齐网页 1.5.1（牌宽:高 = 100:142）
+        handStripH = Math.min(dp(200), (int) (availDp * 0.22f * density + 0.5f));
         float cardScale = AccountManager.prefs(GameActivity.this, "wz_prefs").getInt("wz_card_scale", 100) / 100f;
         int baseHandH = handStripH - dp(12);
-        handCardH = Math.min(dp(180), Math.round(baseHandH * cardScale));
-        handCardW = Math.max(dp(140), (int) (handCardH * 100f / 146f + 0.5f));
+        handCardH = Math.min(dp(170), Math.round(baseHandH * cardScale));
+        handCardW = Math.max(dp(92), (int) (handCardH * 100f / 142f + 0.5f));
         // 战场牌尺寸独立于手牌：基准高度 120dp，单独用 wz_battle_scale 调节
         float battleScale = AccountManager.prefs(GameActivity.this, "wz_prefs")
                 .getInt("wz_battle_scale", 100) / 100f;
@@ -909,11 +910,21 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             if (modBg != null) root.setBackgroundDrawable(new FieldBg(modBg));
         }
 
-        // 顶部玩家区
+        // 顶部玩家区（外层 FrameLayout，右上角挂当前回合数）
+        android.widget.FrameLayout topBar = new android.widget.FrameLayout(this);
         playersBox = new LinearLayout(this);
         playersBox.setOrientation(LinearLayout.HORIZONTAL);
         playersBox.setPadding(dp(8), dp(4), dp(8), dp(2));
-        root.addView(playersBox, new LinearLayout.LayoutParams(
+        topBar.addView(playersBox, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP));
+        roundLabel = UiKit.text(this, "", 12f, 0xFFE6EDF6, true);
+        android.widget.FrameLayout.LayoutParams rlp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP);
+        rlp.setMargins(0, dp(6), dp(12), 0);
+        topBar.addView(roundLabel, rlp);
+        root.addView(topBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // ===== 战场区：占满中间整块，牌从左往右铺；牌下方一行日志，整体垂直居中 =====
@@ -1089,6 +1100,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     @Override
     public void render() {
         if (passBtn != null) passBtn.setText(defenseCb != null ? "不防(ESC)" : "不出(ESC)");
+        if (roundLabel != null && engine != null) {
+            roundLabel.setText("第 " + engine.fieldRoundNow() + " 回合");
+        }
         renderPlayers();
         renderHand();
     }
@@ -1317,10 +1331,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             loadCard(iv, card.id);
             iv.setAdjustViewBounds(true);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            // 宽度跟随图片真实比例（高度定死），牌与牌之间只留 4dp 间隙，没有多余空白
+            // 宽度跟随图片真实比例（高度定死），牌与牌之间只留 2dp 间隙，没有多余空白
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     handCardW, handCardH);
-            lp.setMargins(dp(2), 0, dp(2), 0);
+            lp.setMargins(dp(1), 0, dp(1), 0);
             fl.setLayoutParams(lp);
             // 防御模式：可防御的牌高亮，其他灰
             boolean canDef = false;

@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import static org.junit.Assert.*;
 
-/** 黄金竹节蛇是装备：被打摸 2 张，摸完不消失（竹节蛇还是摸一次就没了）。 */
+/** 竹节蛇 / 黄金竹节蛇都是被打摸牌后摸完消失（黄金摸 2 张，普通摸 1 张）。 */
 public class SnakeEquipTest {
 
     static class H implements GameEngine.EngineHost {
@@ -43,7 +43,7 @@ public class SnakeEquipTest {
     }
 
     @Test
-    public void goldSnakeStaysAfterDrawing() {
+    public void goldSnakeDisappearsAfterDrawing() {
         H h = new H();
         Player[] me = new Player[1], foe = new Player[1];
         GameEngine e = engine(h, me, foe);
@@ -55,14 +55,12 @@ public class SnakeEquipTest {
 
         int hand0 = me[0].hand.size();
         hit(e, foe[0], me[0]);
-        assertEquals("第一次被打：摸 2 张", hand0 + 2, me[0].hand.size());
-        assertEquals("装备还在身上", 1, me[0].equips.size());
-        assertTrue("摸牌能力还在", me[0].ondraw);
+        assertEquals("黄金竹节蛇摸 2 张", hand0 + 2, me[0].hand.size());
+        assertEquals("摸完装备没了", 0, me[0].equips.size());
+        assertFalse("摸牌能力已卸下", me[0].ondraw);
 
         hit(e, foe[0], me[0]);
-        assertEquals("第二次被打：再摸 2 张", hand0 + 4, me[0].hand.size());
-        assertEquals("装备依然在", 1, me[0].equips.size());
-        assertEquals("huangjinzhujieshe", me[0].equips.get(0).id);
+        assertEquals("没了就不再摸", hand0 + 2, me[0].hand.size());
     }
 
     @Test
