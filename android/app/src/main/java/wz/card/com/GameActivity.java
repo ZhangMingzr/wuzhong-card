@@ -58,6 +58,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
     private SoundPool soundPool;
     private Map<String, Integer> sfxIds = new HashMap<String, Integer>();
+    // 正在播放的短音效流：切后台时一并停掉，避免长音效（铲车引擎音等）在后台继续响
+    private final java.util.List<Integer> activeSfx = new java.util.ArrayList<Integer>();
+    // playRaw 临时 MediaPlayer 引用：切后台时停止释放
+    private final java.util.List<MediaPlayer> rawMps = new java.util.ArrayList<MediaPlayer>();
     private MediaPlayer bgm;
     private boolean soundOn = true;
     /** 新版音效：关掉就退回原来那几声响（hit1/hit2、defend_sfx） */
@@ -633,6 +637,17 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (marchBgm != null) {
             try { marchBgm.pause(); } catch (Exception ignored) {}
         }
+        // 切后台：停掉正在播的短音效（含铲车引擎音），不要在后台继续响
+        if (soundPool != null) {
+            for (Integer sid : activeSfx) {
+                try { soundPool.stop(sid.intValue()); } catch (Throwable ignored) {}
+            }
+        }
+        activeSfx.clear();
+        for (MediaPlayer mp : rawMps) {
+            try { mp.stop(); mp.release(); } catch (Throwable ignored) {}
+        }
+        rawMps.clear();
         if (snowView != null) { snowView.paused = true; }
     }
 
@@ -2498,17 +2513,17 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                     || "truedmg".equals(type) || (type != null && type.startsWith("g:"))) {
                 Integer o = sfxIds.get("old_hit" + (1 + oldHitRot % 2));
                 oldHitRot++;
-                if (o != null) soundPool.play(o, 1f, 1f, 1, 0, 1f);
+                if (o != null) playSound(o, 1f);
                 return;
             }
             if ("defend".equals(type) || "defend_block".equals(type)) {
                 Integer o = sfxIds.get("old_defend");
-                if (o != null) soundPool.play(o, 0.8f, 0.8f, 1, 0, 1f);
+                if (o != null) playSound(o, 0.8f);
                 return;
             }
             if ("defend_soft".equals(type) || "defend_dodge".equals(type)) {
                 Integer o = sfxIds.get("old_defend");
-                if (o != null) soundPool.play(o, 0.8f, 0.8f, 1, 0, 1f);
+                if (o != null) playSound(o, 0.8f);
                 return;
             }
             if (type != null && type.startsWith("sfx_")) return;
@@ -2586,7 +2601,16 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             if (soundOn) playRaw(R.raw.dianwaimai_ok, 0.95f);
             return;
         }
-        if (id != null) soundPool.play(id, vol, vol, 1, 0, 1f);
+        if (id != null) playSound(id, vol);
+    }
+
+    /** 播放一条 SoundPool 短音效，并登记流号供切后台时统一停止 */
+    private void playSound(int soundId, float vol) {
+        if (soundPool == null) return;
+        try {
+            int sid = soundPool.play(soundId, vol, vol, 1, 0, 1f);
+            activeSfx.add(Integer.valueOf(sid));
+        } catch (Throwable ignored) {}
     }
 
     /** 直接播一条 raw 音频（不经 SoundPool，避免某些机型解码失败导致没声） */
@@ -2595,9 +2619,11 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             final MediaPlayer mp = MediaPlayer.create(this, res);
             if (mp == null) return;
             mp.setVolume(vol, vol);
+            rawMps.add(mp);
             mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 public void onCompletion(MediaPlayer m) {
                     try { m.release(); } catch (Throwable ignored) {}
+                    rawMps.remove(m);
                 }
             });
             mp.start();

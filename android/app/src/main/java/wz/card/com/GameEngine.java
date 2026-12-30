@@ -1769,6 +1769,7 @@ public class GameEngine {
         p.notePlayed(card);
         game.busy = true;
         host.showPlay(p, card, false);
+        host.slideAway(p, card);
         host.log("铲车在冰面上直接滑飞了，没有造成伤害，对面也不用防御");
         host.render();
         afterPlay(p);
@@ -2103,6 +2104,8 @@ public class GameEngine {
         if (game.mode == 1) {
             // 铲车：路面打滑，直接滑飞不造成伤害（选「装备铲雪」时不滑飞）
             if ("chanche".equals(card.id) && !"shovelChanche".equals(skill.eq)) {
+                host.showPlay(me, card, false);
+                host.slideAway(me, card);
                 game.addDiscard(card);
                 host.log("极寒地滑，铲车直接滑飞了，没有造成伤害");
                 afterPlay(me);
@@ -2110,6 +2113,7 @@ public class GameEngine {
             }
             // 铲车（红星那张）：冰面打滑失控，随机撞死一个活着的人，连自己都算在内（选「装备铲雪」时不打滑）
             if ("chanchehong".equals(card.id) && !"shovelChanche".equals(skill.eq)) {
+                host.showPlay(me, card, false);
                 game.addDiscard(card);
                 host.sfx("chanche_red");
                 slipCrash(me, true);
@@ -2667,6 +2671,8 @@ public class GameEngine {
         if ("attack".equals(skill.type)) {
             // 极寒：铲车滑飞，不造成伤害
             if (game.mode == 1 && "chanche".equals(card.id)) {
+                host.showPlay(p, card, false);
+                host.slideAway(p, card);
                 game.addDiscard(card);
                 host.log(p.name + "的铲车在冰面上直接滑飞，没有造成伤害");
                 afterPlay(p);
@@ -2674,6 +2680,7 @@ public class GameEngine {
             }
             // 极寒：铲车（红星那张）冰面打滑，随机撞死一个活着的人（含出牌人自己）
             if (game.mode == 1 && "chanchehong".equals(card.id)) {
+                host.showPlay(p, card, false);
                 game.addDiscard(card);
                 host.sfx("chanche_red");
                 slipCrash(p, false);
