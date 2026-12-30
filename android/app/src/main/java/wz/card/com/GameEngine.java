@@ -1273,6 +1273,7 @@ public class GameEngine {
         for (Skill sk : ec.skills) {
             if ("physBlock1".equals(sk.eq)) return 1;
             if ("physBlock2".equals(sk.eq)) return sk.physBlockVal > 0 ? sk.physBlockVal : 2;
+            if ("shovelChanche".equals(sk.eq)) return 3;
         }
         return 0;
     }
@@ -2391,9 +2392,9 @@ public class GameEngine {
         if ("physBlock2".equals(skill.eq)) p.physBlock += skill.physBlockVal;
         if ("shovelSnow3".equals(skill.eq)) p.snowToolTurns = 3;
         if ("shovelChanche".equals(skill.eq)) {
-            // 铲车极寒里装备铲雪：永久保暖 +3 永久物理防御，装备不消失
-            p.permPhysBlock += 3;
-            host.log("【" + card.name + "】铲雪铲出一条道：永久保暖，永久物理防御 +3");
+            // 铲车极寒里装备铲雪：保暖 +3 物理防御；防御被打没后铲车一起被打坏、保暖失效
+            p.physBlock += 3;
+            host.log("【" + card.name + "】铲雪铲出一条道：保暖，物理防御 +3；防御被打没铲车就报废");
         }
         if ("kouzhaoArmor".equals(skill.eq)) p.maskMagic = 1;
         host.log("【" + card.name + "】装备到" + p.name + "的场上");
@@ -5313,7 +5314,10 @@ public class GameEngine {
                     target.equips.remove(i);
                     game.addDiscard(ec);
                     left -= val;
-                    host.log(ec.name + "消失了！");
+                    if ("chanche".equals(ec.id) || "chanchehong".equals(ec.id))
+                        host.log(ec.name + "被打坏了，铲雪保暖也失效了！");
+                    else
+                        host.log(ec.name + "消失了！");
                 } else {
                     left = 0;
                 }
@@ -7608,7 +7612,7 @@ public class GameEngine {
             else p.physBlock = Math.max(0, p.physBlock - 1);
         } else if ("physBlock2".equals(eq)) p.physBlock = Math.max(0, p.physBlock - (sk.physBlockVal > 0 ? sk.physBlockVal : 2));
         else if ("shovelSnow3".equals(eq)) p.snowToolTurns = 0;
-        else if ("shovelChanche".equals(eq)) p.permPhysBlock = Math.max(0, p.permPhysBlock - 3);
+        else if ("shovelChanche".equals(eq)) p.physBlock = Math.max(0, p.physBlock - 3);
         else if ("kouzhaoArmor".equals(eq)) p.maskMagic = 0;
     }
 
