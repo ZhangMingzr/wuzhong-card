@@ -5020,11 +5020,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
     // ===== 工具 =====
     private android.graphics.drawable.Drawable getAvatar(Player p) {
-        // 训练场从相册换过的头像优先（AI 也能换）
-        if (p != null && p.avatarPhoto != null) {
-            android.graphics.Bitmap bmp = AvatarImg.loadAiPhoto(this, p.avatarPhoto);
-            if (bmp != null) return new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
-        }
+        // 统一走完整解析：本人相册头像 → 联机对方头像 → 训练场 AI 换图 → 默认头像
+        android.graphics.Bitmap bmp = avatarBitmapOf(p);
+        if (bmp != null) return new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
         int id = drawableId(aiAvatarRes(p));
         return getResources().getDrawable(id);
     }
