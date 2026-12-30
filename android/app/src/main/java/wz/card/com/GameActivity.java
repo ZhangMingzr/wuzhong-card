@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
@@ -31,6 +32,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -85,6 +87,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private LinearLayout playersBox;
     private LinearLayout battleBox;
     private int handCardW, handCardH, handStripH, battleCardW, battleCardH;
+    private int battleAreaMaxH = 0;               // 战场区出现过的最大可用高度（牌尺寸只认它，否则会越打越小）
     private LinearLayout handBox;
     private android.widget.FrameLayout fxLayer;   // 飞牌特效层（透明、不拦触摸）
     private SinkFxView sinkFx;                    // 河流战争：卡牌掉水下沉特效层
@@ -383,6 +386,14 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 game.turnIdx = 0;
             } else {
                 game.turnIdx = game.rng.nextInt(game.players.size());
+            }
+
+            // 训练场换过的 AI 头像：同名的 AI 开局自动套上（单机才用，联机不串）
+            if (!onlineMode) {
+                for (Player p : game.players) {
+                    if (!p.isAI) continue;
+                    p.avatarPhoto = AvatarImg.aiPhotoName(this, p.name);
+                }
             }
 
             engine = new GameEngine(game, this);
@@ -949,10 +960,17 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         root.addView(battleArea, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
 
-        // 布局完成后按战场区真实高度兜底：牌高超过可用空间就等比缩到放得下，任何手机比例都不切牌
+        // 布局完成后按战场区真实高度兜底：牌高超过可用空间就等比缩到放得下，任何手机比例都不切牌。
+        // 关键：只用“曾经得到过的最大可用高度”来算，牌才不会因为后面增益行变多、日志变长把战场区挤窄，
+        // 打一张被缩一点、再打一张又被缩一点，越打越小。
         battleArea.getViewTreeObserver().addOnGlobalLayoutListener(
                 new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                    public void onGlobalLayout() { clampBattleToArea(battleArea.getHeight() - LOG_H); }
+                    public void onGlobalLayout() {
+                        int areaH = battleArea.getHeight() - LOG_H;
+                        if (areaH <= 0) return;
+                        if (areaH > battleAreaMaxH) battleAreaMaxH = areaH;
+                        clampBattleToArea(battleAreaMaxH);
+                    }
                 });
 
         // 底部按钮行
@@ -1681,14 +1699,22 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     /** 按战场区真实高度兜底：目标牌高超过可用空间就缩到放得下，并同步已显示的牌 */
     private void clampBattleToArea(int areaH) {
         if (areaH <= 0) return;
-        int maxH = areaH - dp(8);
-        if (maxH < dp(40)) maxH = dp(40);
         float bscale = AccountManager.prefs(GameActivity.this, "wz_prefs")
                 .getInt("wz_battle_scale", 100) / 100f;
         int wantH = Math.round(dp(120) * bscale);
+        int maxH = areaH - dp(8);
+        // 空间够（或这次测量明显是布局还没稳定给的小值）就按设置的目标尺寸来，
+        // 牌只能因为真的放不下才缩，而且缩过一次之后空间恢复会自动长回去——不会越打越小
+        if (maxH >= wantH) { applyBattleCardH(wantH); return; }
+        if (maxH < dp(60)) return;   // 测量异常/空间极小：宁可不缩，也不把战场牌缩成小方块
         int newH = Math.min(wantH, maxH);
-        // 只有确实还有地方时才保底，避免为了保底反而被容器切掉
-        if (newH < dp(80) && maxH >= dp(80)) newH = dp(80);
+        // 目标本来就比下限小（用户自己把战场牌调小）就照用户的来
+        if (wantH >= dp(96)) newH = Math.max(newH, Math.min(dp(96), maxH));
+        applyBattleCardH(newH);
+    }
+
+    /** 把战场牌统一改成 newH 高：已显示的牌位一起重排，牌本身不裁不拉 */
+    private void applyBattleCardH(int newH) {
         if (newH == battleCardH) return;
         battleCardH = newH;
         battleCardW = Math.max(dp(42), Math.round(newH * 100f / 146f));
@@ -3218,6 +3244,11 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             }
             android.graphics.Bitmap r = remoteAvatarBmp(p);
             if (r != null) return r;
+            // 训练场给 AI 换过的相册头像
+            if (p.avatarPhoto != null) {
+                android.graphics.Bitmap mine = AvatarImg.loadAiPhoto(this, p.avatarPhoto);
+                if (mine != null) return mine;
+            }
             android.graphics.drawable.Drawable d = getResources().getDrawable(
                     drawableId(aiAvatarRes(p)));
             if (d instanceof android.graphics.drawable.BitmapDrawable) {
@@ -3830,6 +3861,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     /** 训练场面板的滚动位置：改完血量/加完标签重建面板时接着看，不弹回最顶 */
     private ScrollView tzSv;
     private int tzScrollY = 0;
+    /** 训练场换头像：相册选图回来要落到这个人身上 */
+    private static final int REQ_TZ_AVATAR = 301;
+    private Player pendingTzAvatar;
 
     private void openTraining() {
         // 重建前先把当前滚到哪记住，新面板起来再放回去
@@ -3906,6 +3940,18 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             View dot = new View(this);
             dot.setBackground(UiKit.round(p.isAI ? UiKit.RED : UiKit.BLUE, 2, 0, 0, this));
             titleRow.addView(dot, new LinearLayout.LayoutParams(dp(4), dp(24)));
+
+            // 头像预览：换完头像在这直接能看到，不用回战场找
+            FrameLayout tzAvBox = new FrameLayout(this);
+            ImageView tzAv = new ImageView(this);
+            tzAv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            android.graphics.Bitmap tzBmp = p.avatarPhoto == null ? null : AvatarImg.loadAiPhoto(this, p.avatarPhoto);
+            if (tzBmp != null) tzAv.setImageBitmap(tzBmp);
+            else tzAv.setImageDrawable(getAvatar(p));
+            tzAvBox.addView(tzAv, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
+            LinearLayout.LayoutParams alpTz = new LinearLayout.LayoutParams(dp(34), dp(34));
+            alpTz.leftMargin = dp(9);
+            titleRow.addView(tzAvBox, alpTz);
 
             LinearLayout nameCol = new LinearLayout(this);
             nameCol.setOrientation(LinearLayout.VERTICAL);
@@ -4006,6 +4052,12 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             TextView bRename = UiKit.action(this, "改名", 0xFF4A5A8A);
             bRename.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { tzRename(p); } });
             acts.add(bRename);
+            // 换头像：AI 从相册选；自己那张在设置里换，这里给个直达入口
+            if (p.isAI) {
+                TextView bAv = UiKit.action(this, "换头像", 0xFF2F7A6A);
+                bAv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { tzPickAvatar(p); } });
+                acts.add(bAv);
+            }
             TextView bAdd = UiKit.action(this, "加牌", 0xFF2C6FA8);
             bAdd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openTzPick(p); } });
             acts.add(bAdd);
@@ -4096,6 +4148,51 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     }
 
     // 自选加牌：弹出卡牌贴图网格
+    /** 训练场：给 AI 从相册换头像 */
+    private void tzPickAvatar(final Player p) {
+        pendingTzAvatar = p;
+        try {
+            Intent i = new Intent(Intent.ACTION_PICK);
+            i.setType("image/*");
+            startActivityForResult(i, REQ_TZ_AVATAR);
+        } catch (Exception e) {
+            pendingTzAvatar = null;
+            toast("打不开相册");
+        }
+    }
+
+    /** 训练场换头像：选完图直接存下来挂到这个 AI 身上，下次同名 AI 还用它 */
+    private void onTzAvatarPicked(Intent data) {
+        final Player p = pendingTzAvatar;
+        pendingTzAvatar = null;
+        if (p == null) return;
+        if (data == null || data.getData() == null) return;
+        InputStream is = null;
+        try {
+            is = getContentResolver().openInputStream(data.getData());
+            String fileName = AvatarImg.saveAiPhoto(this, p.name, is);
+            if (fileName == null) { toast("图片读取失败"); return; }
+            p.avatarPhoto = fileName;
+            AvatarImg.rememberAiPhoto(this, p.name, fileName);
+            toast(p.name + "的头像换好了");
+            render();
+            openTraining();
+        } catch (Exception e) {
+            toast("图片读取失败");
+        } finally {
+            try { if (is != null) is.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_TZ_AVATAR) {
+            if (res == RESULT_OK) onTzAvatarPicked(data);
+            else pendingTzAvatar = null;
+        }
+    }
+
     /** 训练场：给指定玩家改名字 */
     private void tzRename(final Player p) {
         LinearLayout box = new LinearLayout(this);
@@ -4923,6 +5020,11 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
     // ===== 工具 =====
     private android.graphics.drawable.Drawable getAvatar(Player p) {
+        // 训练场从相册换过的头像优先（AI 也能换）
+        if (p != null && p.avatarPhoto != null) {
+            android.graphics.Bitmap bmp = AvatarImg.loadAiPhoto(this, p.avatarPhoto);
+            if (bmp != null) return new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
+        }
         int id = drawableId(aiAvatarRes(p));
         return getResources().getDrawable(id);
     }

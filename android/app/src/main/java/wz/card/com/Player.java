@@ -75,6 +75,8 @@ public class Player {
     public int avatarColor;
     public boolean dead;
     public String avatarEmoji;   // 玩家自选头像（emoji），AI为null用固定头像图
+    /** 训练场给 AI 换的相册头像：存的是 filesDir 里的文件名，null 表示用默认头像图 */
+    public String avatarPhoto;
 
     public boolean immuneControl;
     public boolean roundInvincible;   // 地球仪：本回合免疫所有伤害
