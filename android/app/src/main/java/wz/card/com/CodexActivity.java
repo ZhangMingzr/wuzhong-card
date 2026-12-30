@@ -410,7 +410,7 @@ public class CodexActivity extends Activity {
         // 资源名不能以数字开头：502 胶水的 drawable 文件加了 n 前缀
         String r = "502jiaoshui".equals(resName) ? "n502jiaoshui" : ("naichabing".equals(resName) ? "mixuebingbingnaicha" : resName);
         int id = getResources().getIdentifier(r, "drawable", getPackageName());
-        if (id == 0) id = getResources().getIdentifier("kongshuiping", "drawable", getPackageName());
+        if (id == 0) id = getResources().getIdentifier("placeholder_card", "drawable", getPackageName());
         return id;
     }
 
@@ -427,7 +427,7 @@ public class CodexActivity extends Activity {
             iv.setImageBitmap(mb);
             return;
         }
-        iv.setImageResource(R.mipmap.ic_launcher);
+        iv.setImageResource(R.drawable.placeholder_card);
     }
 
     private GradientDrawable roundBg(int color, int radiusDp, int strokeColor, int strokeDp) {

@@ -1496,7 +1496,12 @@ public class MainActivity extends Activity {
         contentScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         contentScroll.addView(content, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        body.addView(cats, new LinearLayout.LayoutParams(0,
+        android.widget.ScrollView catsScroll = new android.widget.ScrollView(this);
+        catsScroll.setVerticalScrollBarEnabled(false);
+        catsScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        catsScroll.addView(cats, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        body.addView(catsScroll, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 0.32f));
         body.addView(contentScroll, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 0.68f));
@@ -2434,7 +2439,7 @@ public class MainActivity extends Activity {
 
         final android.widget.ImageView sizePreview = new android.widget.ImageView(this);
         int prevId = getResources().getIdentifier("mudengzi", "drawable", getPackageName());
-        if (prevId == 0) prevId = getResources().getIdentifier("kongshuiping", "drawable", getPackageName());
+        if (prevId == 0) prevId = getResources().getIdentifier("placeholder_card", "drawable", getPackageName());
         sizePreview.setImageResource(prevId == 0 ? android.R.drawable.ic_menu_gallery : prevId);
         sizePreview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         final LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(

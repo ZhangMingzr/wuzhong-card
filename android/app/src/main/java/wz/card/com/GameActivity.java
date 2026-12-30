@@ -5061,7 +5061,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         // 资源名不能以数字开头，502胶水的 drawable 文件加了 n 前缀
         String resName = "502jiaoshui".equals(name) ? "n502jiaoshui" : ("naichabing".equals(name) ? "mixuebingbingnaicha" : name);
         int id = getResources().getIdentifier(resName, "drawable", getPackageName());
-        return id == 0 ? R.mipmap.ic_launcher : id;
+        return id == 0 ? R.drawable.placeholder_card : id;
     }
 
     /** 卡面：内置牌走 drawable，实验室自定义牌走玩家从相册传的图 */
@@ -5077,7 +5077,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             iv.setImageBitmap(mb);
             return;
         }
-        iv.setImageResource(R.mipmap.ic_launcher);
+        iv.setImageResource(R.drawable.placeholder_card);
     }
 
     private Button smallBtn(String text) {
