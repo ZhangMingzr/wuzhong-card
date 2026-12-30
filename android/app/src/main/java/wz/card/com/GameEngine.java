@@ -984,12 +984,13 @@ public class GameEngine {
         }
     }
 
-    /** 全场即时补牌：不管是不是自己回合，谁手牌少于 3 张就马上补到 3 张 */
+    /** 全场即时补牌：不管是不是自己回合，谁手牌少于 3 张就马上补到 3 张；没攻击牌也立刻补 3 张攻击牌 */
     private void refillAll() {
         if (game.customNoRefill) return;
         for (Player q : game.players) {
             if (q == null || q.dead || q.hp <= 0) continue;
             if (q.skipRefillTurn) continue;
+            if (!hasAttackCard(q)) refillAttacks(q);
             if (q.hand.size() <= 3) {
                 int need = 10 - q.hand.size();
                 if (need > 0 && q.hand.size() < Game.HAND_LIMIT) {
@@ -1819,9 +1820,8 @@ public class GameEngine {
         }
         if (game.mode == 4) {
             refillChaos(p);
-        } else if (p.hand.size() <= 3) {
-            game.drawCards(p, 10 - p.hand.size());
-            host.log(p.name + "手牌不足3张，直接补牌到" + p.hand.size() + "张");
+        } else {
+            refillIfNeeded(p);
         }
         // 别人手牌被打飞/偷走/弃掉的，也在这一手结束时补回来，不用等他自己回合
         if (game.mode != 4) refillAll();
