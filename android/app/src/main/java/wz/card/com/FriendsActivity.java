@@ -379,7 +379,7 @@ public class FriendsActivity extends Activity implements PeerBus.Listener {
         et.setSingleLine(true);
         et.setTextColor(UiKit.TEXT);
         et.setHint("例如：同桌、三班老王");
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("给 " + f.name + " 改备注")
                 .setView(et)
                 .setPositiveButton("保存", new android.content.DialogInterface.OnClickListener() {
@@ -389,7 +389,9 @@ public class FriendsActivity extends Activity implements PeerBus.Listener {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     private void copyId() {

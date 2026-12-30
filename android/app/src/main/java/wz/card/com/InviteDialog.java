@@ -79,6 +79,7 @@ public class InviteDialog {
             w.setLayout(dp(a, 330), LinearLayout.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
         }
+        Fullscreen.applyDialog(a, d);
         try { d.show(); } catch (Throwable t2) { return false; }
         return true;
     }

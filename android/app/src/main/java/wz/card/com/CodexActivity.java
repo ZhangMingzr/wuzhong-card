@@ -370,6 +370,7 @@ public class CodexActivity extends Activity {
         panel.addView(close, clp);
 
         dlg.setContentView(sv);
+        Fullscreen.applyDialog(this, dlg);
         dlg.show();
         Window w = dlg.getWindow();
         if (w != null) {

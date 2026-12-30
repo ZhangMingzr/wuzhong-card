@@ -220,7 +220,7 @@ public class LabActivity extends Activity {
 
     private void askNewPack() {
         final EditText et = input("例如：我的神奇牌");
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("给整合包起个名字")
                 .setView(et)
                 .setPositiveButton("创建", new android.content.DialogInterface.OnClickListener() {
@@ -233,13 +233,15 @@ public class LabActivity extends Activity {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     private void askRenamePack(final Mods.Pack p) {
         final EditText et = input(p.name);
         et.setText(p.name);
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("改整合包名字")
                 .setView(et)
                 .setPositiveButton("保存", new android.content.DialogInterface.OnClickListener() {
@@ -251,11 +253,13 @@ public class LabActivity extends Activity {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     private void askDeletePack(final Mods.Pack p) {
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("删除整合包")
                 .setMessage("「" + p.name + "」和里面 " + p.cards.size() + " 张牌都会删掉，牌面的图也一起清掉，删了找不回来。")
                 .setPositiveButton("删除", new android.content.DialogInterface.OnClickListener() {
@@ -265,7 +269,9 @@ public class LabActivity extends Activity {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     // ================= 包内牌列表 =================

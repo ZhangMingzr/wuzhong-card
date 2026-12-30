@@ -395,7 +395,7 @@ public class WelcomeActivity extends Activity {
     private void showLogin() {
         final List<AccountManager.Account> all = realAccounts();
         if (all.isEmpty()) {
-            new AlertDialog.Builder(this)
+            AlertDialog d = new AlertDialog.Builder(this)
                     .setTitle("本机还没有账号")
                     .setMessage("这台手机上还没注册过账号。可以新注册一个，或者用另一台手机导出的压缩包恢复数据。")
                     .setPositiveButton("注册新账号", new DialogInterface.OnClickListener() {
@@ -404,7 +404,9 @@ public class WelcomeActivity extends Activity {
                     .setNegativeButton("导入压缩包", new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int w) { pickImport(); }
                     })
-                    .show();
+                    .create();
+            Fullscreen.applyDialog(this, d);
+            d.show();
             return;
         }
 
@@ -413,13 +415,15 @@ public class WelcomeActivity extends Activity {
             AccountManager.Account a = all.get(i);
             items[i] = a.name + "　·　" + a.id;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("选择要登录的账号")
                 .setItems(items, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) { login(all.get(which)); }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     private void login(final AccountManager.Account a) {
@@ -492,23 +496,27 @@ public class WelcomeActivity extends Activity {
                         if (res.ok) {
                             // 导入 = 新账号会新建并切过去；同一账号只合并，不重复刷数据
                             AccountManager.markWelcomeDone(WelcomeActivity.this);
-                            new AlertDialog.Builder(WelcomeActivity.this)
+                            AlertDialog d = new AlertDialog.Builder(WelcomeActivity.this)
                                     .setTitle("导入成功")
                                     .setMessage(res.message + "\n\n当前账号：" + AccountManager.current(WelcomeActivity.this).name)
                                     .setPositiveButton("进入游戏", new DialogInterface.OnClickListener() {
                                         public void onClick(DialogInterface d, int w) { goMain(); }
                                     })
                                     .setCancelable(false)
-                                    .show();
+                                    .create();
+                            Fullscreen.applyDialog(WelcomeActivity.this, d);
+                            d.show();
                         } else {
-                            new AlertDialog.Builder(WelcomeActivity.this)
+                            AlertDialog d = new AlertDialog.Builder(WelcomeActivity.this)
                                     .setTitle("导入失败")
                                     .setMessage(res.message)
                                     .setPositiveButton("重试", new DialogInterface.OnClickListener() {
                                         public void onClick(DialogInterface d, int w) { pickImport(); }
                                     })
                                     .setNegativeButton("取消", null)
-                                    .show();
+                                    .create();
+                            Fullscreen.applyDialog(WelcomeActivity.this, d);
+                            d.show();
                         }
                     }
                 });

@@ -1939,6 +1939,7 @@ public class MainActivity extends Activity {
             });
         }
         dlg.setContentView(box);
+        Fullscreen.applyDialog(this, dlg);
         dlg.show();
     }
 
@@ -2177,8 +2178,8 @@ public class MainActivity extends Activity {
             w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT,
                     android.view.WindowManager.LayoutParams.MATCH_PARENT);
         }
-        dlg.show();
         Fullscreen.applyDialog(MainActivity.this, dlg);
+        dlg.show();
         card.startAnimation(android.view.animation.AnimationUtils.loadAnimation(
                 MainActivity.this, R.anim.dlg_in));
     }

@@ -327,7 +327,7 @@ public class AccountActivity extends Activity {
         String msg = only
                 ? "这是本机唯一的账号。\n删掉它，五中币、仓库、战绩、卡牌会一起清空，然后回到「先选一个账号」的引导页。\n\n确定要清空吗？"
                 : "这个账号的五中币、仓库、战绩、段位会一起删掉，删了找不回来。";
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("删除账号「" + a.name + "」")
                 .setMessage(msg)
                 .setPositiveButton(only ? "清空" : "删除", new DialogInterface.OnClickListener() {
@@ -358,11 +358,13 @@ public class AccountActivity extends Activity {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     private void switchAccount(final AccountManager.Account a) {
-        new AlertDialog.Builder(this)
+        AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle("切换到「" + a.name + "」")
                 .setMessage("切换后数据各算各的，互不影响。")
                 .setPositiveButton("切换", new DialogInterface.OnClickListener() {
@@ -373,7 +375,9 @@ public class AccountActivity extends Activity {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        Fullscreen.applyDialog(this, d);
+        d.show();
     }
 
     private void showCreateAccount() {
@@ -516,13 +520,17 @@ public class AccountActivity extends Activity {
                             } else {
                                 b.setPositiveButton("知道了", null);
                             }
-                            b.show();
+                            AlertDialog d = b.create();
+                            Fullscreen.applyDialog(AccountActivity.this, d);
+                            d.show();
                         } else {
-                            new AlertDialog.Builder(AccountActivity.this)
+                            AlertDialog d = new AlertDialog.Builder(AccountActivity.this)
                                     .setTitle("导入失败")
                                     .setMessage(res.message)
                                     .setPositiveButton("知道了", null)
-                                    .show();
+                                    .create();
+                            Fullscreen.applyDialog(AccountActivity.this, d);
+                            d.show();
                         }
                     }
                 });

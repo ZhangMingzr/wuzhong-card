@@ -237,7 +237,8 @@ public class CardLibrary {
             c("shagua", "傻狍水杯", 2,
                 func("回2血").setHeal(2)),
             c("chanche", "屎一样的铲车", 5,
-                atk(5, "phys", "铲飞：造成5物理伤害")),
+                atk(5, "phys", "铲飞：造成5物理伤害"),
+                equip("shovelChanche", "装备：极寒里铲雪，永久保暖、物理防御+3").setEquipPersist()),
             c("yingyuqiangun", "英语老师的小棍", 5,
                 atk(2, "phys", "爆击：造成2物理伤害并控一回合").setWithControl(),
                 func("没收：抢对方一张随机手牌").setStealCard()),
@@ -715,7 +716,8 @@ public class CardLibrary {
                 func("别人 3 回合内出的牌全部滑飞").setSlideCurse(3)),
             // 红星铲车：一局 1% 才发到，整局最多一张；现在市场能买，一颗星 150 五中币
             redStar(c("chanchehong", "铲车", 5,
-                func("直接把一个人铲死，防都防不住").setKillDirect()))
+                func("直接把一个人铲死，防都防不住").setKillDirect(),
+                equip("shovelChanche", "装备：极寒里铲雪，永久保暖、物理防御+3").setEquipPersist()))
         };
     }
 

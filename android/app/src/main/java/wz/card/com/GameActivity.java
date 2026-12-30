@@ -388,11 +388,11 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 game.turnIdx = game.rng.nextInt(game.players.size());
             }
 
-            // 训练场换过的 AI 头像：同名的 AI 开局自动套上（单机才用，联机不串）
+            // 训练场 AI 头像只改本局，不写盘：下次进训练场恢复默认（和改 AI 名称一样）
             if (!onlineMode) {
                 for (Player p : game.players) {
                     if (!p.isAI) continue;
-                    p.avatarPhoto = AvatarImg.aiPhotoName(this, p.name);
+                    p.avatarPhoto = null;
                 }
             }
 
@@ -806,8 +806,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         int screenPx = getResources().getDisplayMetrics().heightPixels;
         float density = getResources().getDisplayMetrics().density;
         int availDp = (int) (screenPx / density);
-        // 手牌条最高 220dp，占屏幕 30%，给中间战场区留足垂直空间
-        handStripH = Math.min(dp(220), (int) (availDp * 0.24f * density + 0.5f));
+        // 手牌条最高 220dp，占屏幕 18%，给中间战场区留足垂直空间
+        handStripH = Math.min(dp(220), (int) (availDp * 0.18f * density + 0.5f));
         float cardScale = AccountManager.prefs(GameActivity.this, "wz_prefs").getInt("wz_card_scale", 100) / 100f;
         int baseHandH = handStripH - dp(12);
         handCardH = Math.min(dp(180), Math.round(baseHandH * cardScale));
@@ -898,7 +898,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         // 顶部玩家区
         playersBox = new LinearLayout(this);
         playersBox.setOrientation(LinearLayout.HORIZONTAL);
-        playersBox.setPadding(dp(8), dp(8), dp(8), dp(4));
+        playersBox.setPadding(dp(8), dp(4), dp(8), dp(2));
         root.addView(playersBox, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -1111,7 +1111,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             if (p.hungnu && (p.retreated || p.dead || p.hp <= 0)) continue;
             LinearLayout panel = new LinearLayout(this);
             panel.setOrientation(LinearLayout.VERTICAL);
-            panel.setPadding(dp(6), dp(4), dp(6), dp(4));
+            panel.setPadding(dp(6), dp(2), dp(6), dp(2));
             panel.setGravity(Gravity.CENTER_HORIZONTAL);
 
             View avView;
@@ -1256,11 +1256,11 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextColor(0xFFFFFFFF);
-        t.setTextSize(9);
+        t.setTextSize(8);
         t.setBackgroundColor(color);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        t.setPadding(dp(4), dp(1), dp(4), dp(1));
+        t.setPadding(dp(2), 0, dp(2), 0);
         panel.addView(t);
     }
 
@@ -1417,11 +1417,6 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             toast("团刊是变卖物，打不出去——留在手里，赢了能带出去卖100五中币");
             return;
         }
-        // 极寒：铲车直接滑飞，不用选目标，对方也不用防御
-        if (game.mode == 1 && "chanche".equals(card.id)) {
-            engine.slidePlay(me, idx);
-            return;
-        }
         // 极寒：被冻住的手牌不能主动出
         if (game.mode == 1 && engine.isFrozenCard(me, card)) {
             toast("这张【" + card.name + "】被冻住了，这回合出不了");
@@ -1522,14 +1517,18 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             engine.throwSnowball(idx);
             return;
         }
-        // 极寒：扫帚/铁锹 可以装备在战场，也可以当攻击牌打
+        // 极寒：扫帚/铁锹/铲车 可以装备在战场，也可以当攻击牌打
         if (game.mode == 1 && engine.isSnowToolCard(card)) {
             UiKit.choice(this, card.name, "选择这张牌的用法",
                     new String[]{ "装备在战场（扫雪保暖）", "当攻击牌打出", "捏成雪球（放进手牌）" },
                     new UiKit.OnChoice() {
                         public void onChoice(int which) {
-                            if (which == 0) { engine.equipOnField(me, idx); return; }
                             if (which == 2) { engine.makeSnowball(me, idx); return; }
+                            if (which == 0) {
+                                int ei = engine.equipSkillIndex(card, "shovelChanche");
+                                if (ei >= 0) { engine.doPlayerPlay(idx, ei); return; }
+                                engine.equipOnField(me, idx); return;
+                            }
                             playSelected(idx);
                         }
                     }, null);
@@ -1636,6 +1635,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         tv.setText(sb);
         tv.setTextSize(10);
         tv.setTextColor(0xFFE8EEF9);
+        tv.setGravity(Gravity.CENTER);
         tv.setPadding(dp(2), dp(1), dp(2), dp(1));
         tv.setMaxLines(2);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -3838,6 +3838,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
         dlg.setContentView(page);
         dlg.setCanceledOnTouchOutside(true);
+        Fullscreen.applyDialog(this, dlg);
         android.view.Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
@@ -4165,7 +4166,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         }
     }
 
-    /** 训练场换头像：选完图直接存下来挂到这个 AI 身上，下次同名 AI 还用它 */
+    /** 训练场换头像：选完图只挂本局，不写盘；下次进训练场恢复默认（和改 AI 名称一样） */
     private void onTzAvatarPicked(Intent data) {
         final Player p = pendingTzAvatar;
         pendingTzAvatar = null;
@@ -4177,8 +4178,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             String fileName = AvatarImg.saveAiPhoto(this, p.name, is);
             if (fileName == null) { toast("图片读取失败"); return; }
             p.avatarPhoto = fileName;
-            AvatarImg.rememberAiPhoto(this, p.name, fileName);
-            toast(p.name + "的头像换好了");
+            toast(p.name + "的头像换好了（仅本局有效）");
             render();
             openTraining();
         } catch (Exception e) {
@@ -4216,8 +4216,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 .setPositiveButton("改", null)
                 .setNegativeButton("取消", null)
                 .create();
-        d.show();
         Fullscreen.applyDialog(this, d);
+        d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 String n = in.getText().toString().trim();
@@ -4508,8 +4508,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 .setPositiveButton("改成这个数", null)
                 .setNegativeButton("不改", null)
                 .create();
-        d.show();
         Fullscreen.applyDialog(this, d);
+        d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 int val;
@@ -4929,8 +4929,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (wh.isEmpty()) { toast(qin ? "大秦仓库是空的，大秦胜利带回的牌会存在这里" : "仓库是空的，回主菜单去市场买牌"); return; }
         final boolean defenseMode = defenseCb != null;
         boolean meAlive = me != null && !me.dead && me.hp > 0;
-        boolean allow = meAlive && (defenseMode || (game.turnIdx == 0 && !game.busy && !game.gameOver));
-        if (!allow) { toast("等你的回合或被攻击时再取牌"); return; }
+        // 任何时候都能取牌：不再限定自己回合/被攻击时，只要活着、对局没结束、引擎不在结算中即可
+        boolean allow = meAlive && !game.gameOver && !game.busy;
+        if (!allow) { toast("现在还不能取牌"); return; }
         if (me.hand.size() >= Game.HAND_LIMIT) { toast("手牌已满"); return; }
 
         final boolean wasPaused = game.paused;

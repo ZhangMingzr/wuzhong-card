@@ -278,6 +278,7 @@ public class UpdateNotice {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             w.setDimAmount(0f);
         }
+        Fullscreen.applyDialog(a, d);
         d.show();
         if (w != null) w.setDimAmount(0f);
 

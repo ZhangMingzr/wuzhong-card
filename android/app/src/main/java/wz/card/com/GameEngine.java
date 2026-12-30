@@ -1211,7 +1211,9 @@ public class GameEngine {
     private static final java.util.Set<String> COLD_ARMOR = new java.util.HashSet<String>(
             java.util.Arrays.asList("saoba", "chaojisaozhou", "shisaozhou", "tieqiao",
                     "mianshoutao", "maozi", "kouzhao", "qixiaoxiaofu", "xiaofu", "xiaofu6", "bingliangtie",
-                    "luobodixie", "suliaotiao", "shijiaoqiao"));
+                    "luobodixie", "suliaotiao", "shijiaoqiao",
+                    // 两张铲车：极寒里装备铲雪后永久保暖
+                    "chanche", "chanchehong"));
 
     /** 被极寒冻坏、出了没效果的牌（韩家老鼠/大炮肥波在极寒里和韩家小猫一样会冻死） */
     private static final java.util.Set<String> COLD_DEAD = new java.util.HashSet<String>(
@@ -2098,15 +2100,15 @@ public class GameEngine {
 
         // ===== 极寒模式的特殊判定 =====
         if (game.mode == 1) {
-            // 铲车：路面打滑，直接滑飞不造成伤害
-            if ("chanche".equals(card.id)) {
+            // 铲车：路面打滑，直接滑飞不造成伤害（选「装备铲雪」时不滑飞）
+            if ("chanche".equals(card.id) && !"shovelChanche".equals(skill.eq)) {
                 game.addDiscard(card);
                 host.log("极寒地滑，铲车直接滑飞了，没有造成伤害");
                 afterPlay(me);
                 return;
             }
-            // 铲车（红星那张）：冰面打滑失控，随机撞死一个活着的人，连自己都算在内
-            if ("chanchehong".equals(card.id)) {
+            // 铲车（红星那张）：冰面打滑失控，随机撞死一个活着的人，连自己都算在内（选「装备铲雪」时不打滑）
+            if ("chanchehong".equals(card.id) && !"shovelChanche".equals(skill.eq)) {
                 game.addDiscard(card);
                 host.sfx("chanche_red");
                 slipCrash(me, true);
@@ -2388,6 +2390,11 @@ public class GameEngine {
         }
         if ("physBlock2".equals(skill.eq)) p.physBlock += skill.physBlockVal;
         if ("shovelSnow3".equals(skill.eq)) p.snowToolTurns = 3;
+        if ("shovelChanche".equals(skill.eq)) {
+            // 铲车极寒里装备铲雪：永久保暖 +3 永久物理防御，装备不消失
+            p.permPhysBlock += 3;
+            host.log("【" + card.name + "】铲雪铲出一条道：永久保暖，永久物理防御 +3");
+        }
         if ("kouzhaoArmor".equals(skill.eq)) p.maskMagic = 1;
         host.log("【" + card.name + "】装备到" + p.name + "的场上");
     }
@@ -2397,12 +2404,20 @@ public class GameEngine {
     private static boolean isSnowTool(String id) {
         return "saoba".equals(id) || "chaojisaozhou".equals(id)
                 || "shisaozhou".equals(id) || "tieqiao".equals(id)
-                || "suliaotiao".equals(id) || "shijiaoqiao".equals(id);
+                || "suliaotiao".equals(id) || "shijiaoqiao".equals(id)
+                || "chanche".equals(id) || "chanchehong".equals(id);
     }
 
     /** 真人/AI 可用的扫雪工具：伪装假锹不算 */
     public boolean isSnowToolCard(CardDef c) {
         return c != null && !c.disguised && isSnowTool(c.id);
+    }
+
+    /** 按装备 eq 找技能索引，找不到返回 -1 */
+    public int equipSkillIndex(CardDef c, String eq) {
+        if (c == null || c.skills == null) return -1;
+        for (int i = 0; i < c.skills.length; i++) if (eq.equals(c.skills[i].eq)) return i;
+        return -1;
     }
 
     private static boolean hasSnowTool(Player p) {
@@ -2546,7 +2561,8 @@ public class GameEngine {
         } else if (game.mode == 1 && !hasSnowTool(p) && snowIdx >= 0) {
             // 极寒：先装备一个扫雪工具保暖，之后其它扫雪工具拿来打人/防御
             chosenIdx = snowIdx;
-            si = pickSkillIndex(p, p.hand.get(snowIdx), "attack");
+            int ci = equipSkillIndex(p.hand.get(snowIdx), "shovelChanche");
+            si = ci >= 0 ? ci : pickSkillIndex(p, p.hand.get(snowIdx), "attack");
         } else if (!others.isEmpty() && minHp <= 3 && !atks.isEmpty()) {
             chosenIdx = bestAttack(p, atks, minHp);
             si = pickSkillIndex(p, p.hand.get(chosenIdx), "attack");
@@ -2665,8 +2681,13 @@ public class GameEngine {
             }
             // 极寒：扫雪工具先装备一个保暖；已经装备过就直接拿来打人
             if (game.mode == 1 && isSnowTool(card.id) && !hasSnowTool(p)) {
-                p.equips.add(card);
-                host.log(p.name + "把" + card.name + "装备在战场扫雪");
+                int ei = equipSkillIndex(card, "shovelChanche");
+                if (ei >= 0) {
+                    applyEquip(p, card, card.skills[ei]);
+                } else {
+                    p.equips.add(card);
+                    host.log(p.name + "把" + card.name + "装备在战场扫雪");
+                }
                 afterPlay(p);
                 return;
             }
@@ -3436,7 +3457,7 @@ public class GameEngine {
 
     /** 扫雪装备（锹/扫帚挂战场扫雪）只能在极寒模式使用，其它模式不能装备到战场 */
     private boolean snowEquipBlocked(Skill s) {
-        return s != null && "shovelSnow3".equals(s.eq) && game.mode != 1;
+        return s != null && ("shovelSnow3".equals(s.eq) || "shovelChanche".equals(s.eq)) && game.mode != 1;
     }
 
     /** 供 UI 过滤：非极寒模式下隐藏扫雪装备技能按钮 */
@@ -7587,6 +7608,7 @@ public class GameEngine {
             else p.physBlock = Math.max(0, p.physBlock - 1);
         } else if ("physBlock2".equals(eq)) p.physBlock = Math.max(0, p.physBlock - (sk.physBlockVal > 0 ? sk.physBlockVal : 2));
         else if ("shovelSnow3".equals(eq)) p.snowToolTurns = 0;
+        else if ("shovelChanche".equals(eq)) p.permPhysBlock = Math.max(0, p.permPhysBlock - 3);
         else if ("kouzhaoArmor".equals(eq)) p.maskMagic = 0;
     }
 
