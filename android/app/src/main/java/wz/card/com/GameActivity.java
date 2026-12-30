@@ -497,8 +497,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (soundOn && !startSfxPlayed) {
             startSfxPlayed = true;
             try {
-                MediaPlayer startMp = MediaPlayer.create(this, R.raw.start_sfx);
-                if (startMp != null) { startMp.setVolume(1f, 1f); startMp.start(); startMp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { public void onCompletion(MediaPlayer mp) { mp.release(); } }); }
+                playRaw(R.raw.start_sfx, 1f);
             } catch (Exception ignored) {}
         }
     }
