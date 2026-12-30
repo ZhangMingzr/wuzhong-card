@@ -137,6 +137,18 @@ public class GameEngine {
         if (idx >= 0) game.turnIdx = idx;
     }
 
+    /** 单机：从 from 之后按列表顺序找下一个活着的索引，绕一圈；死人/掉线座位直接跳过 */
+    private int nextAliveIndex(int from) {
+        int n = game.players.size();
+        if (n == 0) return from;
+        for (int step = 1; step <= n; step++) {
+            int i = (from + step) % n;
+            Player p = game.players.get(i);
+            if (p != null && !p.dead && p.hp > 0) return i;
+        }
+        return from;
+    }
+
     // 等待玩家选择的上下文
     public CardDef pendingCard;        // 已从手牌打出、等待选目标的牌
     public boolean pendingControl;     // 当前等待的是控制类
@@ -1633,7 +1645,8 @@ public class GameEngine {
         if (online) {
             syncTurnToSlot(nextAliveSlot(curSlot));
         } else {
-            game.turnIdx = (game.turnIdx + 1) % game.players.size();
+            // 单机步进直接跳到下一个活人，死人不再白占一轮（原来 +1%size 靠 startTurn 递归绕死人，多人连续死亡会空转）
+            game.turnIdx = nextAliveIndex(game.turnIdx);
         }
         game.turnSerial++;
         startTurn();
