@@ -173,7 +173,12 @@ public class GameEngine {
         /** 路灯：把某人的手牌以卡面图片摊出来给玩家看（默认不做事） */
         default void showEnemyHand(Player p) { }
         /** 同上看手牌，带上出这张牌的名字（路灯 / 显卡），弹窗标题按牌名区分 */
-        default void showEnemyHand(Player p, String source) { showEnemyHand(p); }
+        default void showEnemyHand(Player p, String source) { showEnemyHand(p, source, null); }
+        /** 看完关闭后回调 onClose：看牌期间出牌流程暂停，关窗再继续 */
+        default void showEnemyHand(Player p, String source, Runnable onClose) {
+            showEnemyHand(p);
+            if (onClose != null) onClose.run();
+        }
         default void cardSunk(Player owner, CardDef card) { }
         void clearBattle();
         void floatDamage(Player target, int amount);
@@ -1099,45 +1104,41 @@ public class GameEngine {
             host.log(p.name + "的系统管家把手牌重置为10张");
         }
 
-        // 被控处理：挂着控制就一律跳过这个回合，不看"跳过标记"，任何外部状态都拦不住。
-        // 每跳过一回合消耗一层控制，层数扣完的这一回合仍然跳过、下个回合才恢复出牌。
+        // 被控处理：对齐 1.5.1 网页版的 controlledSkip 节奏（不在控人者回合扣层）：
+        // 第一次到被控者自己回合 → 挂住控制、跳过本回合、不扣层；
+        // 第二次到自己回合 → 还有多层就扣一层并继续跳过，层数耗尽才解除、本回合恢复出牌。
+        // 即一层控制挂到控人者下一个回合打完/不出之后才解除，不会刚控完就秒解。
         if (p.controlled) {
-            // 防无限续控：只有控制回合已耗完（stacks<=0）却仍被卡住时，连续跳过满 3 回合才强制挣脱；
-            // stacks 还没扣完绝不提前打断叠加控制
+            // 防无限续控兜底：连续跳过满 3 回合且层数耗尽，强制挣脱
             if (p.ctrlChain >= 3 && p.ctrlStacks <= 0) {
-                p.controlled = false; p.ctrlStacks = 0; p.controlSkipped = false;
-                p.ctrlChain = 0; p.immuneControl = true;
+                releaseControl(p);
+                p.immuneControl = true;
                 host.log(p.name + "连续被控太久，忍无可忍挣脱了！本回合免疫控制");
                 dumpBottle(p);
                 finishControlRelease(p);
                 // 挣脱成功：本回合照常出牌，继续往下走
-            } else if (p.ctrlStacks > 0 || !p.controlSkipped) {
-                // 还有控制层数、或刚被挂上还没跳过一次：这个回合整个跳过出牌
-                if (p.ctrlStacks <= 0) p.ctrlStacks = 1;   // 兜底：标签还挂着就至少算一层
-                p.ctrlStacks--;
+            } else if (!p.controlSkipped) {
+                // 第一次到自己回合：挂住，跳过本回合，控制继续挂着不扣层
                 p.controlSkipped = true;
                 p.ctrlChain++;
-                if (p.ctrlStacks > 0) {
-                    host.log(p.name + "被控跳过出牌（还剩" + p.ctrlStacks + "回合控制）");
-                } else {
-                    host.log(p.name + "被控跳过出牌，下回合才能动");
-                    // 控的这一回合已经跳完：控制当场结束，标签立刻消失，别再挂一个没回合数的"被控"到下次回合
-                    p.controlled = false;
-                    p.ctrlStacks = 0;
-                    p.coldControl = false;
-                    finishControlRelease(p);
-                }
+                host.log(p.name + "被控跳过出牌");
+                game.busy = false;
+                if (isMyTurnSlot(p)) host.post(new Runnable() { public void run() { nextTurn(); } }, 700);
+                return;
+            } else if (p.ctrlStacks > 1) {
+                // 多层控制：扣掉一层，清跳过标记，本回合继续跳过
+                p.ctrlStacks--;
+                p.controlSkipped = false;
+                p.ctrlChain++;
+                host.log(p.name + "又被控住，继续跳过出牌（还剩" + p.ctrlStacks + "层）");
                 game.busy = false;
                 if (isMyTurnSlot(p)) host.post(new Runnable() { public void run() { nextTurn(); } }, 700);
                 return;
             } else {
-                // 控制层数已经跳完：这一回合恢复
-                p.controlled = false;
-                p.ctrlStacks = 0;
-                p.controlSkipped = false;
-                p.ctrlChain = 0;
+                // 控制层数耗尽：解除，本回合恢复正常出牌
+                releaseControl(p);
                 finishControlRelease(p);
-                host.log(p.name + "恢复了，可以正常出牌");
+                host.log(p.name + "的控制结束，恢复了，可以正常出牌");
             }
         }
 
@@ -1171,6 +1172,16 @@ public class GameEngine {
     }
 
     /** 控制解除时的收尾：广播进行曲撤回、河流回岛、控后奖励、修长城完工 */
+    private void releaseControl(Player p) {
+        if (p == null) return;
+        p.controlled = false;
+        p.ctrlStacks = 0;
+        p.coldControl = false;
+        p.controlSkipped = false;
+        p.ctrlChain = 0;
+        p.ctrlBy = null;
+    }
+
     private void finishControlRelease(Player p) {
         if (p == null) return;
         checkBroadcastMusicEnd();
@@ -1294,7 +1305,7 @@ public class GameEngine {
         if (p == null) return;
         p.virus = 0;
         p.dot = 0; p.dotVal = 0;
-        p.controlled = false; p.ctrlStacks = 0; p.coldControl = false; p.ctrlChain = 0;
+        p.controlled = false; p.ctrlStacks = 0; p.coldControl = false; p.ctrlChain = 0; p.ctrlBy = null;
         p.riverRiding = false;      // 控制没了＝已经到岛，不再骑在鱼上
         p.sleep = false;
     }
@@ -1794,6 +1805,7 @@ public class GameEngine {
                 if (!p.coldImmuneTurn && !hasColdArmor(p)) {
                     p.controlled = true;
                     p.ctrlStacks = Math.max(1, p.ctrlStacks);
+                    p.controlSkipped = false;
                     p.coldControl = true;
                     host.log(p.name + "连续3回合出牌，手冻僵了，下回合被冻住不能出牌！");
                 } else {
@@ -3080,6 +3092,7 @@ public class GameEngine {
             if (wallWorker.controlled && !wallWorker.hungnu) {
                 wallWorker.controlled = false;
                 wallWorker.ctrlStacks = 0;
+                wallWorker.controlSkipped = false;
                 wallWorker = null;
             }
             wallWorker = null;
@@ -3184,7 +3197,7 @@ public class GameEngine {
                 p.dead = false;
                 p.maxHp = 10;         // 诸侯：血上限 +5
                 p.hp = p.maxHp;
-                p.controlled = false; p.ctrlStacks = 0; p.controlSkipped = false;
+                p.controlled = false; p.ctrlStacks = 0; p.controlSkipped = false; p.ctrlBy = null;
                 p.retreated = false;
                 zhu.add(p);
             }
@@ -3582,6 +3595,7 @@ public class GameEngine {
                         if (!lastDefended && !defender.dead && defender.hp > 0) {
                             defender.controlled = true;
                             defender.ctrlStacks = Math.max(1, defender.ctrlStacks);
+                            defender.controlSkipped = false;
                             defender.coldControl = false;
                             host.log(defender.name + "被砸懵，控一回合！");
                             if (defender.isRemote) sendControlTo(defender, 1, false);
@@ -4564,7 +4578,7 @@ public class GameEngine {
             final int tDmg = transferDmg(defender, dmg);
             if (tDmg != dmg) host.log("【田瑞的帽子】把转出去的伤害翻了倍：" + tDmg);
             applyStatusEffects(ft, atkSkill);
-            passControlTo(ft, atkSkill);
+            passControlTo(attacker, ft, atkSkill);
             applyDamage(ft, attacker, tDmg, ele, false, new Callback() {
                 public void done() { host.post(wrap(cb), 700); }
             });
@@ -4588,7 +4602,7 @@ public class GameEngine {
                 final int tDmg = transferDmg(defender, dmg);
                 if (tDmg != dmg) host.log("【田瑞的帽子】把转出去的伤害翻了倍：" + tDmg);
                 applyStatusEffects(t, atkSkill);
-                passControlTo(t, atkSkill);
+                passControlTo(attacker, t, atkSkill);
                 applyDamage(t, attacker, tDmg, ele, false, new Callback() {
                     public void done() { host.post(wrap(cb), 700); }
                 });
@@ -4712,15 +4726,16 @@ public class GameEngine {
     }
 
     /** 被转移/替扛时，控制效果也跟着落到替他扛的人身上 */
-    private void passControlTo(Player t, Skill sk) {
+    private void passControlTo(Player attacker, Player t, Skill sk) {
         if (t == null || sk == null) return;
-        if (sk.withControl) { applyHitControl(t, sk); return; }
+        if (sk.withControl) { applyHitControl(attacker, t, sk); return; }
         if ("control".equals(sk.type)) {
             int turns = sk.ctrlTurns > 0 ? sk.ctrlTurns : 1;
             if (t.immuneControl) { host.log(t.name + "本回合无法被控，控制无效！"); return; }
             t.controlled = true;
             t.ctrlStacks += turns;
             t.coldControl = false; t.controlSkipped = false;
+            t.ctrlBy = attacker;
             host.log(t.name + "被控制！共" + t.ctrlStacks + "回合不能出牌");
             if (t.isRemote) sendControlTo(t, turns, false);
         }
@@ -4728,6 +4743,10 @@ public class GameEngine {
 
     // 攻击附带控制：只有硬吃（防御牌没挡住）才被控；免疫控制时无效
     private void applyHitControl(Player defender, Skill skill) {
+        applyHitControl(null, defender, skill);
+    }
+
+    private void applyHitControl(Player attacker, Player defender, Skill skill) {
         if (skill == null || !skill.withControl) return;
         if (defender.immuneControl) host.log(defender.name + "本回合无法被控，控制无效！");
         else {
@@ -4736,6 +4755,7 @@ public class GameEngine {
             defender.controlled = true;
             defender.ctrlStacks += turns;
             defender.coldControl = false; defender.controlSkipped = false;
+            defender.ctrlBy = attacker == null ? null : attacker;
             host.sfx("g:ctrl");
             host.log(defender.name + "被控" + defender.ctrlStacks + "回合不能出牌");
             if (defender.isRemote) sendControlTo(defender, turns, false);
@@ -5069,6 +5089,8 @@ public class GameEngine {
         if ("hanjiaxiaomao".equals(id)) return "g:cat";
         if ("hanjialaoshu".equals(id)) return "g:mouse";
         if ("shiyongxiaosuda".equals(id) || "chaojixiaosuda".equals(id) || "sanzhuangxiaosuda".equals(id)) return "g:suda";
+        // 拖拉机 / 屎一样的铲车：共用同一组载具引擎音，出牌即响，造不造成伤害都放
+        if ("tuolaji".equals(id) || "chanche".equals(id)) return "g:jiajia";
         return null;
     }
 
@@ -5546,16 +5568,18 @@ public class GameEngine {
 
     private void applyControl(Player attacker, Player target, CardDef atkCard, Skill skill, Callback cb) {
         game.addDiscard(atkCard);
-        // 路灯：只有出牌的人自己是玩家时才摊他的对手手牌；AI 拿路灯照玩家不弹（否则会把自己的牌摊给自己看）
+        // 路灯：只有出牌的人自己是玩家时才摊他的对手手牌；看牌弹窗开着时流程暂停，关窗再继续
+        final boolean lampBlocking = atkCard != null && "ludeng".equals(atkCard.id)
+                && attacker != null && !attacker.isAI && attacker != target;
         if (atkCard != null && "ludeng".equals(atkCard.id)) {
             host.log("【路灯】照亮了" + target.name + "的手牌");
-            if (attacker != null && !attacker.isAI && attacker != target) host.showEnemyHand(target, "路灯");
         }
         if (target.immuneControl) {
             host.log(target.name + "本回合无法被控，控制无效！");
         } else {
             int turns = skill.ctrlTurns > 0 ? skill.ctrlTurns : 1;
             target.controlled = true; target.coldControl = false;
+            target.ctrlBy = attacker;
             // 多张控制牌控同一人：控制回合数叠加；新一层控制刷新连续忍耐计数，不算被无限续控
             target.ctrlStacks += turns;
             target.ctrlChain = 0;
@@ -5569,7 +5593,13 @@ public class GameEngine {
             // 战损尺：控制的同时抽走对方一张手牌
             if (skill != null && skill.stealCard) doStealCard(attacker, target, skill);
         }
-        host.post(wrap(cb), 700);
+        if (lampBlocking) {
+            host.showEnemyHand(target, "路灯", new Runnable() {
+                public void run() { host.post(wrap(cb), 700); }
+            });
+        } else {
+            host.post(wrap(cb), 700);
+        }
     }
 
     /** 联机：把"被控"状态单向推给远程受害者本人，否则他本地不知道自己被控，照常出牌/防御 */
@@ -5934,6 +5964,7 @@ public class GameEngine {
                 if (skill.candyCtrlPct > 0 && game.rng.nextInt(100) < skill.candyCtrlPct) {
                     self.controlled = true;
                     self.ctrlStacks = Math.max(1, self.ctrlStacks);
+                    self.controlSkipped = false;
                     host.log(self.name + "被老师发现，被控一回合！");
                 }
                 usedCard.copyRemain--;
@@ -6050,7 +6081,7 @@ public class GameEngine {
                 fall.dead = false;
                 fall.maxHp = Math.max(fall.maxHp, 15);
                 fall.hp = fall.maxHp;
-                fall.controlled = false; fall.ctrlStacks = 0;
+                fall.controlled = false; fall.ctrlStacks = 0; fall.controlSkipped = false;
                 host.log(self.name + "打出【桃园结义】：" + fall.name + "满血归队（" + fall.hp + "/" + fall.maxHp + "）");
             } else {
                 self.maxHp += 2;
@@ -6343,14 +6374,38 @@ public class GameEngine {
         }
         if (skill.peekHand) {
             List<Player> os = game.aliveOthers(self);
-            if (!os.isEmpty()) {
-                Player t = os.get(self.isAI ? game.rng.nextInt(os.size()) : 0);
-                // 只有真人自己用显卡才摊给自己看；AI 用显卡看别人手牌不弹窗
-                if (!self.isAI) host.showEnemyHand(t, "显卡");
+            if (os.isEmpty()) {
+                host.log("场上没别人，显卡没得看");
+                if (usedCard != null) game.addDiscard(usedCard);
+                cb.done(); return;
+            }
+            if (self.isAI) {
+                Player t = os.get(game.rng.nextInt(os.size()));
                 host.log(self.name + "用【显卡】看了" + t.name + "的手牌");
-            } else host.log("场上没别人，显卡没得看");
-            if (usedCard != null) game.addDiscard(usedCard);
-            cb.done(); return;
+                if (usedCard != null) game.addDiscard(usedCard);
+                cb.done(); return;
+            }
+            // 真人：自选看谁的手牌；看牌弹窗开着时出牌流程暂停，关窗再继续
+            host.pickTarget(new TargetCallback() {
+                public void picked(Player t) {
+                    host.log(self.name + "用【显卡】看了" + t.name + "的手牌");
+                    host.showEnemyHand(t, "显卡", new Runnable() {
+                        public void run() {
+                            if (usedCard != null) game.addDiscard(usedCard);
+                            cb.done();
+                        }
+                    });
+                }
+                public void canceled() {
+                    if (usedCard != null) self.hand.add(usedCard);
+                    game.busy = false;
+                    host.clearBattle();
+                    host.render();
+                    host.log("取消看牌，牌退回手牌");
+                    cb.done();
+                }
+            });
+            return;
         }
         if (skill.buyDelayed) {
             final boolean isPhone = usedCard != null && "shouji".equals(usedCard.id);
@@ -6901,7 +6956,7 @@ public class GameEngine {
             String what = null;
             if ("virus".equals(pick) && self.virus > 0) { self.virus = 0; what = "新冠感染"; }
             else if ("ctrl".equals(pick) && (self.controlled || self.ctrlStacks > 0)) {
-                self.controlled = false; self.ctrlStacks = 0; self.controlSkipped = false; self.coldControl = false;
+                self.controlled = false; self.ctrlStacks = 0; self.controlSkipped = false; self.coldControl = false; self.ctrlBy = null;
                 what = "被控";
             } else if ("dot".equals(pick) && self.dot > 0) { self.dot = 0; self.dotVal = 0; what = "中毒掉血"; }
             if (what == null) {
@@ -7539,6 +7594,7 @@ public class GameEngine {
     private void clearAllNegative(Player p) {
         p.controlled = false;
         p.ctrlStacks = 0;
+        p.ctrlBy = null;
         p.controlSkipped = false;
         p.virus = 0;
         p.dot = 0;

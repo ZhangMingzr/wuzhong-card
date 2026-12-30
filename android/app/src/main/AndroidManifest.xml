@@ -91,5 +91,11 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
             android:screenOrientation="behind"
             android:exported="false" />
+
+        <activity
+            android:name=".NewYearQuizActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:screenOrientation="behind"
+            android:exported="false" />
     </application>
 </manifest>

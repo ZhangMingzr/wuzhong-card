@@ -2329,6 +2329,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         SFX_GROUPS.put("bianpao", new String[]{"sfx_bianpao1", "sfx_bianpao2"});
         SFX_GROUPS.put("shoulei", new String[]{"sfx_shoulei1", "sfx_shoulei2", "sfx_shoulei3"});
         SFX_GROUPS.put("ctrl", new String[]{"sfx_ctrl1", "sfx_ctrl2", "sfx_ctrl3"});
+        // 拖拉机 / 屎一样的铲车共用同一组载具引擎音（素材就绪后替换为专用发动音）
+        SFX_GROUPS.put("jiajia", new String[]{"sfx_qiche1", "sfx_qiche2"});
     }
     /** 命中/受击音效轮播序号：同类多版轮流播，连打时不会一直重复同一个 */
     private int hitRot = 0;
@@ -2336,13 +2338,18 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
     /** 路灯 / 显卡：把对方一手牌以卡面图片直接摊在屏幕上（标题按出牌名区分） */
     @Override
-    public void showEnemyHand(final Player p) { showEnemyHand(p, "路灯"); }
+    public void showEnemyHand(final Player p) { showEnemyHand(p, "路灯", null); }
 
     @Override
-    public void showEnemyHand(final Player p, final String source) {
-        if (p == null || rootFrame == null) return;
+    public void showEnemyHand(final Player p, final String source) { showEnemyHand(p, source, null); }
+
+    @Override
+    public void showEnemyHand(final Player p, final String source, final Runnable onClose) {
+        if (p == null || rootFrame == null) { if (onClose != null) onClose.run(); return; }
         // 只摊对手的牌：自己或 AI 的手牌不弹
-        if (!p.isAI && !game.players.isEmpty() && p == game.players.get(0)) return;
+        if (!p.isAI && !game.players.isEmpty() && p == game.players.get(0)) {
+            if (onClose != null) onClose.run(); return;
+        }
         final android.widget.FrameLayout layer = new android.widget.FrameLayout(this);
         layer.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
@@ -2402,10 +2409,18 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         box.addView(hs);
 
         TextView tip = new TextView(this);
-        tip.setText(lamp ? "控他 1 回合 · 点任意位置关闭" : "只看不控 · 点任意位置关闭");
+        tip.setText(lamp ? "控他 1 回合 · 看完点关闭" : "只看不控 · 看完点关闭");
         tip.setTextColor(0xFF9FD0F0);
         tip.setTextSize(11f);
         box.addView(tip);
+
+        // 关闭按钮：看完才继续出牌流程，避免看牌时回合/AI 自己往下走
+        android.widget.TextView closeBtn = UiKit.primary(this, "关闭");
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        clp.topMargin = dp(10);
+        closeBtn.setLayoutParams(clp);
+        box.addView(closeBtn);
 
         android.widget.FrameLayout.LayoutParams blp = new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -2415,20 +2430,29 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         blp.rightMargin = dp(16);
         layer.addView(box, blp);
 
+        final boolean[] done = {false};
         final Runnable kill = new Runnable() {
             public void run() {
+                if (done[0]) return;
+                done[0] = true;
                 if (layer.getParent() != null) rootFrame.removeView(layer);
+                if (onClose != null) onClose.run();
             }
         };
+        closeBtn.setOnClickListener(new android.view.View.OnClickListener() {
+            public void onClick(android.view.View v) { kill.run(); }
+        });
+        box.setOnClickListener(new android.view.View.OnClickListener() {
+            public void onClick(android.view.View v) { /* 点卡片区域不关窗，避免误触 */ }
+        });
         layer.setOnClickListener(new android.view.View.OnClickListener() {
-            public void onClick(android.view.View v) { rootFrame.removeView(layer); }
+            public void onClick(android.view.View v) { kill.run(); }
         });
         box.setScaleX(0.92f); box.setScaleY(0.92f); box.setAlpha(0f);
         rootFrame.addView(layer);
         layer.setAlpha(0f);
         layer.animate().alpha(1f).setDuration(140).start();
         box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).start();
-        layer.postDelayed(kill, 6000);
     }
 
     public void sfx(String type) {

@@ -49,6 +49,8 @@ public class Player {
     public int ctrlStacks;
     public int ctrlChain; // 连续被控跳过的回合数，满3回合强制挣脱
     public boolean controlSkipped;   // 被控后是否已跳过一次出牌（该轮保持控制，下轮恢复）
+    /** 控他的人：控制回合数按这个人的回合过完扣层；null 表示环境/自挂控制，按自己回合扣 */
+    public Player ctrlBy;
     /** 已经处理过哪一次回合推进（game.turnSerial）：防同一回合被重复 startTurn 而跳过控制判定 */
     public int seenTurnSerial = -1;
 

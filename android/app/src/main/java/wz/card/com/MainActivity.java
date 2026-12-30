@@ -23,6 +23,7 @@ import android.widget.Toast;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.io.FileOutputStream;
 
@@ -1417,17 +1418,56 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
         redeemPane.addView(redeemBtn, btnLp);
 
+        // ===== Pane 4：新年答题（2027 年自动解锁） =====
+        final LinearLayout quizPane = new LinearLayout(this);
+        quizPane.setOrientation(LinearLayout.VERTICAL);
+        quizPane.setPadding(dp(8), dp(10), dp(8), dp(6));
+
+        android.widget.TextView qTitle = new android.widget.TextView(this);
+        qTitle.setText("新年答题");
+        qTitle.setTextColor(UiKit.TEXT);
+        qTitle.setTextSize(15);
+        qTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        qTitle.setGravity(Gravity.CENTER);
+        quizPane.addView(qTitle);
+
+        android.widget.TextView qDesc = new android.widget.TextView(this);
+        qDesc.setText("一轮 10 道题，答对一题 +1 万五中币；全对 10 万，错一道那道不计、其余照算。题库每次抽没答过的。");
+        qDesc.setTextColor(UiKit.DIM);
+        qDesc.setTextSize(11);
+        qDesc.setGravity(Gravity.CENTER);
+        qDesc.setPadding(dp(6), dp(8), dp(6), dp(12));
+        quizPane.addView(qDesc);
+
+        final boolean quizUnlocked = Calendar.getInstance().get(Calendar.YEAR) >= 2027;
+        final android.widget.TextView qBtn = UiKit.primary(this, quizUnlocked ? "开始答题" : "2027 解锁");
+        if (!quizUnlocked) qBtn.setAlpha(0.55f);
+        qBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (!quizUnlocked) {
+                    Toast.makeText(MainActivity.this, "活动 2027 年自动解锁", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                startActivity(new Intent(MainActivity.this, NewYearQuizActivity.class));
+            }
+        });
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        quizPane.addView(qBtn, qlp);
+
         content.addView(right);
         content.addView(soonPane);
         content.addView(redeemPane);
+        content.addView(quizPane);
 
         // 初始只显示新号福利，其余面板隐藏，点左侧分类再切换
         soonPane.setVisibility(View.GONE);
         redeemPane.setVisibility(View.GONE);
+        quizPane.setVisibility(View.GONE);
 
-        final View[] panes = {right, soonPane, redeemPane};
-        final String[] catTitles = {"新号福利", "对局奖励", "激活码礼包"};
-        final String[] catSubs = {null, "打完一局 +1 次", null};
+        final View[] panes = {right, soonPane, redeemPane, quizPane};
+        final String[] catTitles = {"新号福利", "对局奖励", "激活码礼包", "新年答题"};
+        final String[] catSubs = {null, "打完一局 +1 次", null, "2027 开放"};
         final int[] cur = {0};
 
         final Runnable[] refreshCats = new Runnable[1];
