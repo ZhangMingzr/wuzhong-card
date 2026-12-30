@@ -1191,55 +1191,69 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             hp.setGravity(Gravity.CENTER);
             panel.addView(hp);
 
+            // 标签流式换行容器：标签一行排不下自动折行，不再一个个竖排撑高对手区
+            final TagFlowLayout tagBox = new TagFlowLayout(this);
+            tagBox.setMaxRows(3);
+            panel.addView(tagBox, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
             if (game.mode == 7) {
-                if (p.jin) addTag(panel, "晋", 0xFFF1C40F);
-                else if (p.zhuhou) addTag(panel, "诸侯", 0xFF8E44AD);
+                if (p.jin) addTag(tagBox, "晋", 0xFFF1C40F);
+                else if (p.zhuhou) addTag(tagBox, "诸侯", 0xFF8E44AD);
                 else if (p.team != null) {
                     int tc = "shu".equals(p.team) ? 0xFF27AE60 : "wei".equals(p.team) ? 0xFF2980B9 : 0xFFC0392B;
-                    addTag(panel, GameEngine.sgTeamName(p.team).replace("军", ""), tc);
+                    addTag(tagBox, GameEngine.sgTeamName(p.team).replace("军", ""), tc);
                 }
             }
-            if (p.controlled) addTag(panel, (p.coldControl ? "冻手" : "被控") + (p.ctrlStacks > 0 ? p.ctrlStacks + "回合" : ""), 0xFFE94560);
-            if (p.curseSlideLeft > 0) addTag(panel, "滑飞" + p.curseSlideLeft, 0xFF8E44AD);
-            if (p.deathsave) addTag(panel, "复活", 0xFF27AE60);
-            if (p.bonusDmg > 0) addTag(panel, "伤害+" + p.bonusDmg, 0xFFF1C40F);
-            if (p.virus > 0) addTag(panel, "病毒", 0xFF8E44AD);
-            if (engine != null && engine.isHated(p)) addTag(panel, "集火" + engine.hateTurnsLeft(), 0xFFFF5722);
-            if (p.dot > 0) addTag(panel, "红笔" + p.dot, 0xFFE67E22);
-            if (p.reflectAllMagic > 0) addTag(panel, "屁" + p.reflectAllMagic, 0xFF9B59B6);
-            if (p.dodgeCount > 0) addTag(panel, "闪避", 0xFF3498DB);
-            if (p.roundInvincible) addTag(panel, "无敌", 0xFF1ABC9C);
-            if (p.immunoMagic > 0) addTag(panel, "免魔" + p.immunoMagic, 0xFF2E86C1);
-            if (p.headphoneMagic > 0) addTag(panel, "免魔" + p.headphoneMagic, 0xFF2980B9);
-            if (p.maskMagic > 0) addTag(panel, "口罩防魔", 0xFF16A085);
+            if (p.controlled) addTag(tagBox, (p.coldControl ? "冻手" : "被控") + (p.ctrlStacks > 0 ? p.ctrlStacks + "回合" : ""), 0xFFE94560);
+            if (p.curseSlideLeft > 0) addTag(tagBox, "滑飞" + p.curseSlideLeft, 0xFF8E44AD);
+            if (p.deathsave) addTag(tagBox, "复活", 0xFF27AE60);
+            if (p.bonusDmg > 0) addTag(tagBox, "伤害+" + p.bonusDmg, 0xFFF1C40F);
+            if (p.virus > 0) addTag(tagBox, "病毒", 0xFF8E44AD);
+            if (engine != null && engine.isHated(p)) addTag(tagBox, "集火" + engine.hateTurnsLeft(), 0xFFFF5722);
+            if (p.dot > 0) addTag(tagBox, "红笔" + p.dot, 0xFFE67E22);
+            if (p.reflectAllMagic > 0) addTag(tagBox, "屁" + p.reflectAllMagic, 0xFF9B59B6);
+            if (p.dodgeCount > 0) addTag(tagBox, "闪避", 0xFF3498DB);
+            if (p.roundInvincible) addTag(tagBox, "无敌", 0xFF1ABC9C);
+            if (p.immunoMagic > 0) addTag(tagBox, "免魔" + p.immunoMagic, 0xFF2E86C1);
+            if (p.headphoneMagic > 0) addTag(tagBox, "免魔" + p.headphoneMagic, 0xFF2980B9);
+            if (p.maskMagic > 0) addTag(tagBox, "口罩防魔", 0xFF16A085);
             // 极寒模式标签：被冻的手牌有冰块视觉，不再额外挂"冻手"标签
             if (game.mode == 1) {
-                if (p.snowmanLeft > 0) addTag(panel, "雪人" + p.snowmanLeft, 0xFF5DADE2);
+                if (p.snowmanLeft > 0) addTag(tagBox, "雪人" + p.snowmanLeft, 0xFF5DADE2);
                 // 保暖不挂标签：校服的保暖看场上装备，扫帚/铁锹/红蓝校服的保暖靠技能卡面说明
             }
             // 装备标签（大连汽水·屁只显示"屁"状态标签；五中战旗只显示"复活"，不再挂装备名）
+            // 同名装备合并成「名称×N」，避免一堆同名标签把对手区撑高、挤小战场牌
+            java.util.Map<String, Integer> eqNameCount = new java.util.LinkedHashMap<String, Integer>();
             for (CardDef eq : p.equips) {
                 if ("qishui".equals(eq.id)) continue;
                 if ("wuzhongqiqi".equals(eq.id)) continue;
                 if (isPhysBlockEquip(eq)) continue;   // 防具统一合并成"防御+N"标签
-                addTag(panel, eq.name, 0xFF2ECC71);
+                Integer n = eqNameCount.get(eq.name);
+                eqNameCount.put(eq.name, n == null ? 1 : n + 1);
             }
-            if (p.physBlock > 0) addTag(panel, "防御+" + p.physBlock, 0xFF2ECC71);
+            for (java.util.Map.Entry<String, Integer> en : eqNameCount.entrySet()) {
+                String label = en.getValue() > 1 ? en.getKey() + "×" + en.getValue() : en.getKey();
+                addTag(tagBox, label, 0xFF2ECC71);
+            }
+            if (p.physBlock > 0) addTag(tagBox, "防御+" + p.physBlock, 0xFF2ECC71);
             // 大秦·楚汉：加成必须看得见，不然玩家不知道自己是 ×2 还是 +3
-            if (p.permPhysBlock > 0) addTag(panel, "永久防御+" + p.permPhysBlock, 0xFF16A085);
-            if (p.dmgX2) addTag(panel, "伤害×2", 0xFFE67E22);
-            if (p.flatDmg > 0) addTag(panel, "伤害+" + p.flatDmg, 0xFFF1C40F);
-            if (p.revivedKing) addTag(panel, "复活", 0xFF27AE60);
+            if (p.permPhysBlock > 0) addTag(tagBox, "永久防御+" + p.permPhysBlock, 0xFF16A085);
+            if (p.dmgX2) addTag(tagBox, "伤害×2", 0xFFE67E22);
+            if (p.flatDmg > 0) addTag(tagBox, "伤害+" + p.flatDmg, 0xFFF1C40F);
+            if (p.revivedKing) addTag(tagBox, "复活", 0xFF27AE60);
             // 2026-11-30 新牌状态标签
-            if (p.spyLeft > 0) addTag(panel, "伪装" + p.spyLeft, 0xFF9B59B6);
-            if (p.slipLeft > 0) addTag(panel, "滑倒" + p.slipLeft, 0xFFE67E22);
-            if (p.muscleArmed) addTag(panel, "练肌肉", 0xFFF1C40F);   // 练完了只显示「伤害+N」，不再单独挂标签
-            if (p.tauntBy != null && p.tauntBy.hp > 0) addTag(panel, "恶心", 0xFFFF7043);
-            if (p.sleep) addTag(panel, "睡觉", 0xFF3498DB);
-            if (p.immuneControl) addTag(panel, "免控", 0xFF27AE60);
+            if (p.spyLeft > 0) addTag(tagBox, "伪装" + p.spyLeft, 0xFF9B59B6);
+            if (p.slipLeft > 0) addTag(tagBox, "滑倒" + p.slipLeft, 0xFFE67E22);
+            if (p.muscleArmed) addTag(tagBox, "练肌肉", 0xFFF1C40F);   // 练完了只显示「伤害+N」，不再单独挂标签
+            if (p.tauntBy != null && p.tauntBy.hp > 0) addTag(tagBox, "恶心", 0xFFFF7043);
+            if (p.sleep) addTag(tagBox, "睡觉", 0xFF3498DB);
+            if (p.immuneControl) addTag(tagBox, "免控", 0xFF27AE60);
 
             panel.setTag(p);
-            playersBox.addView(panel);
+            playersBox.addView(panel, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         }
     }
 
@@ -1252,7 +1266,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         return false;
     }
 
-    private void addTag(LinearLayout panel, String text, int color) {
+    private void addTag(android.view.ViewGroup box, String text, int color) {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextColor(0xFFFFFFFF);
@@ -1261,7 +1275,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         t.setPadding(dp(2), 0, dp(2), 0);
-        panel.addView(t);
+        box.addView(t);
     }
 
     private void renderHand() {
@@ -1480,7 +1494,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             }
             for (int k = 0; k < card.skills.length; k++) {
                 Skill sk = card.skills[k];
-                if ("def".equals(sk.type)) continue;
+                if ("def".equals(sk.type) || "equip".equals(sk.type)) continue;
                 if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)) continue;
                 optTexts.add(sk.text);
                 optSi.add(k);
@@ -1501,7 +1515,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             }
             for (int k = 0; k < card.skills.length; k++) {
                 Skill sk = card.skills[k];
-                if ("def".equals(sk.type)) continue;
+                if ("def".equals(sk.type) || "equip".equals(sk.type)) continue;
                 if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)) continue;
                 optTexts.add(sk.text);
                 optSi.add(k);
@@ -1595,8 +1609,16 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 }, null);
             return;
         }
-        List<Skill> skills = new ArrayList<Skill>();
-        for (Skill s : card.skills) if (!"def".equals(s.type) && GameEngine.skillUsable(me, s) && !engine.snowEquipBlockedSkill(s) && !engine.wipeBlockedSkill(me, s)) skills.add(s);
+        // 主动动作（攻击/功能/控制）与装备动作分开：当攻击牌打出时直接走主动技能，
+        // 不再把「装备铲雪」之类的装备技能混进动作选择里再弹一次。纯装备牌仍走装备路径。
+        List<Skill> active = new ArrayList<Skill>();
+        List<Skill> equips = new ArrayList<Skill>();
+        for (Skill s : card.skills) {
+            if ("def".equals(s.type)) continue;
+            if (!GameEngine.skillUsable(me, s) || engine.snowEquipBlockedSkill(s) || engine.wipeBlockedSkill(me, s)) continue;
+            if ("equip".equals(s.type)) equips.add(s); else active.add(s);
+        }
+        List<Skill> skills = active.isEmpty() ? equips : active;
         if (skills.isEmpty()) {
             toast(onlyClearControl(card) ? "冰吨吨的化解控制只能在你被控时动出来" : "防御牌只能在被打时出");
             return;
@@ -1611,11 +1633,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         UiKit.choice(this, "选择技能", card.name, names,
             new UiKit.OnChoice() {
                 public void onChoice(int which) {
-                    Skill sk = null;
-                    for (Skill s : card.skills) if (!"def".equals(s.type)) {
-                        if (which == 0) { sk = s; break; }
-                        which--;
-                    }
+                    Skill sk = skills.get(which);
                     int si = java.util.Arrays.asList(card.skills).indexOf(sk);
                     engine.doPlayerPlay(idx, si);
                 }
