@@ -5326,6 +5326,21 @@ public class GameEngine {
                     left = 0;
                 }
             }
+            // 兜底：物理防御已被打空，场上残留的普通可消耗防具一并报废
+            // （分次小额挨打时，整件防具未必在上面的循环里被移除；防归零后铲车的铲雪/保暖必须跟着消失）
+            if (target.physBlock <= 0) {
+                for (int i = target.equips.size() - 1; i >= 0; i--) {
+                    CardDef ec = target.equips.get(i);
+                    if (ec == null || blockVal(ec) <= 0) continue;
+                    if (isPersistEquip(ec)) continue;
+                    target.equips.remove(i);
+                    game.addDiscard(ec);
+                    if ("chanche".equals(ec.id) || "chanchehong".equals(ec.id))
+                        host.log(ec.name + "被打坏了，铲雪保暖也失效了！");
+                    else
+                        host.log(ec.name + "消失了！");
+                }
+            }
         }
 
         if (killNow) {

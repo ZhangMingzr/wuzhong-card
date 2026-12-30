@@ -114,7 +114,7 @@ public class Skill {
     public boolean cdDrive;          // CD驱动器：有光盘就摸牌，没光盘就掏一张光盘
     public int ctrlBreakPct;         // 铜线圈子：N% 概率线断了
     public int ctrlBreakSelfDmg;     // 线断了自己被电掉的血
-    public int slipHp;               // 让对方下次出牌滑倒摔 N 血（极寒追加技能）
+    public int slipHp;               // 铜线圈子极寒追加：出牌人自己滑倒，自控一回合（>0 即该自控滑倒技能）
     public boolean takeBack2;        // 钟表Pro：拿回上次和上上次的牌
     public boolean drawStar3;        // 档案袋：只摸一张，且必须三星以上
     public int drawAfterCopy;        // 笔记本电脑：复制之后额外摸牌

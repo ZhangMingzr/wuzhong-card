@@ -383,6 +383,7 @@ public class CodexActivity extends Activity {
 
     private String kind(Skill s) {
         if (s == null || s.type == null) return "效果";
+        if (s.slipHp > 0) return "滑倒";
         if ("attack".equals(s.type)) return "攻击";
         if ("def".equals(s.type)) return "防御";
         if ("control".equals(s.type)) return "控制";
@@ -392,6 +393,7 @@ public class CodexActivity extends Activity {
 
     private int kindColor(Skill s) {
         if (s == null || s.type == null) return 0xFF4A5568;
+        if (s.slipHp > 0) return 0xFF2E9BC4;
         if ("attack".equals(s.type)) return 0xFFD94A32;
         if ("def".equals(s.type)) return 0xFF2E7BC4;
         if ("control".equals(s.type)) return 0xFF7B4BC4;
