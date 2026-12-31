@@ -33,6 +33,8 @@ public class GameEngine {
 
     /** 正在结算的攻击牌名，用于死亡文案“被谁用什么打死” */
     private String pendingWeapon;
+    /** 正在结算的攻击是否为锹类（可铲走雪雕这类防具） */
+    private boolean pendingShovel;
     /** 一包卫生纸：真人在界面上自选的负面（virus/ctrl/dot），AI 为空自动挑 */
     public String pendingClearNeg;
 
@@ -3534,6 +3536,7 @@ public class GameEngine {
         Player forced = forcedHateTarget(attacker);
         final Player defender = forced != null ? forced : defenderIn;
         pendingWeapon = atkCard == null ? null : atkCard.name;
+        pendingShovel = skillIn != null && skillIn.shovel;
         if (forced != null) host.log("肥波集火：所有人强制攻击" + defender.name + "！");
         int dmg = skillIn.val;
         final String ele = skillIn.ele == null ? "phys" : skillIn.ele;
@@ -4785,6 +4788,13 @@ public class GameEngine {
             host.log(attacker.name + "顺手偷走了" + t.name + "的【" + c.name + "】");
             refillIfNeeded(t);
         }
+        // #15 钓尺尺：命中后 N% 概率尺子碎片反弹，反噬出牌者自己
+        if (skill.reflectSelfPct > 0 && attacker != null && !attacker.dead && attacker.hp > 0
+                && game.rng.nextInt(100) < skill.reflectSelfPct) {
+            int self = Math.max(1, skill.val);
+            host.log(attacker.name + "的【钓尺尺】尺子碎片反弹，反噬自己 " + self + " 点！");
+            applyDamage(attacker, attacker, self, "phys", false, new Callback() { public void done() {} });
+        }
     }
 
     /** 被转移/替扛时，控制效果也跟着落到替他扛的人身上 */
@@ -5187,7 +5197,16 @@ public class GameEngine {
         if (rawDmg <= 0) { cb.done(); return; }
         // 本次伤害用的是哪张牌：进了这个方法就取走，中途被挡掉也不会把牌名留给后面的毒伤/反伤
         final String weaponNow = pendingWeapon;
+        final boolean wasShovel = pendingShovel;
         pendingWeapon = null;
+        pendingShovel = false;
+        // 锹类攻击：雪雕被铲走，它提供的物理防御一并失效
+        if (wasShovel && target != null && hasEquipId(target, "xuediao")) {
+            removeEquip(target, "xuediao");
+            target.permPhysBlock = Math.max(0, target.permPhysBlock - 1);
+            host.log(target.name + "的【雪雕】被锹铲走了，防御失效！");
+            host.render();
+        }
         // 河流战争：还骑在鲸博鱼背上就挨打——它翻脸把骑手摔下去，再喷水呲打人的那个
         // 只有"还在往岛上骑"（被鱼拖着的那一回合）才会被甩下来；到了岛就不触发
         if (game.mode == 6 && target != null && target.riverRiding && target.controlled

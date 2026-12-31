@@ -390,6 +390,7 @@ public class Skill {
     public boolean softRuler;       // #12 软尺：累计受伤÷2加伤
     public boolean noDeckNoMarket; // #7 不进牌堆/市场
     public boolean winDirect;      // #18 请假条：收走全场手牌后直接判胜
+    public boolean shovel;         // 锹类攻击：可铲走雪雕这类可被锹清除的防具
 
     public Skill setNoBlock() { this.noBlock = true; return this; }
     public Skill setRepeatPlay() { this.repeatPlay = true; return this; }
@@ -443,4 +444,5 @@ public class Skill {
     public Skill setImmuneCold() { this.immuneCold = true; return this; }
     public Skill setSoftRuler() { this.softRuler = true; return this; }
     public Skill setNoDeckNoMarket() { this.noDeckNoMarket = true; return this; }
-    public Skill setWinDirect() { this.winDirect = true; return this; }}
+    public Skill setWinDirect() { this.winDirect = true; return this; }
+    public Skill setShovel() { this.shovel = true; return this; }}
