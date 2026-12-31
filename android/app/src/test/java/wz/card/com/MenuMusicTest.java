@@ -73,6 +73,14 @@ public class MenuMusicTest {
     }
 
     @Test
+    public void splashDoesNotStartMenuMusic() throws Exception {
+        // 启动页（开屏校徽动画）期间不兜底起播菜单音乐，等动画放完进主菜单再放
+        Robolectric.buildActivity(SplashActivity.class).setup();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.MILLISECONDS);
+        assertNull("启动页动画期间不应起播菜单音乐", mp());
+    }
+
+    @Test
     public void enterGameReleasesAndMenuRestartsOnReturn() throws Exception {
         Robolectric.buildActivity(MainActivity.class).setup().get();
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS);

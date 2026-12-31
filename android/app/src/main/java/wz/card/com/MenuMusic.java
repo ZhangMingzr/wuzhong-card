@@ -39,8 +39,10 @@ final class MenuMusic {
                 }
             }
             public void onActivityResumed(Activity a) {
-                // 对局页播自己的 BGM，不兜底续播菜单音乐
-                if (!(a instanceof GameActivity)) ensure(a);
+                // 对局页播自己的 BGM；启动页/注册引导页动画期间不兜底起播菜单音乐，
+                // 等启动动画放完、进主菜单（MainActivity.onResume）再放
+                if (a instanceof GameActivity || a instanceof SplashActivity || a instanceof WelcomeActivity) return;
+                ensure(a);
             }
             public void onActivityCreated(Activity a, Bundle b) {}
             public void onActivityPaused(Activity a) {}
