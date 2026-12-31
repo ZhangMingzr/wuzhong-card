@@ -40,7 +40,6 @@ public class MainActivity extends Activity {
     private Button marketBtn;
     private FrameLayout menuRoot;
     private RankUpOverlay rankUp;
-
     @Override
     protected void onResume() {
         super.onResume();
@@ -48,6 +47,7 @@ public class MainActivity extends Activity {
         applyOrientation();
         refreshMenu();
         maybeShowRankUp();
+        MenuMusic.ensure(this);
     }
 
     @Override
@@ -57,6 +57,12 @@ public class MainActivity extends Activity {
             menuRoot.removeView(rankUp);
             rankUp = null;
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        MenuMusic.release();
     }
 
     @Override
@@ -498,7 +504,7 @@ public class MainActivity extends Activity {
         sub.setTextColor(0xDD5C2C00);
         start.addView(sub);
         UiKit.pressable(start, new View.OnClickListener() {
-            public void onClick(View v) { openTrainMode = false; startBattle(); }
+            public void onClick(View v) { UiSound.keyClick(MainActivity.this); openTrainMode = false; startBattle(); }
         }, true);
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(
                 dp(158), dp(56));
@@ -861,7 +867,13 @@ public class MainActivity extends Activity {
                 UiKit.grad(0xFF2E3546, 0xFF0D0F15, 10, 0x3DFFFFFF, 1, this));
         row.setBackground(rowBg);
         row.setElevation(dp(3));
-        UiKit.pressable(row, click);
+        final View.OnClickListener rowClick = click;
+        UiKit.pressable(row, new View.OnClickListener() {
+            public void onClick(View v) {
+                UiSound.keyClick(MainActivity.this);
+                if (rowClick != null) rowClick.onClick(v);
+            }
+        });
 
         FrameLayout plate = new FrameLayout(this);
         android.graphics.drawable.GradientDrawable pg = new android.graphics.drawable.GradientDrawable(
@@ -1015,6 +1027,7 @@ public class MainActivity extends Activity {
             tab.setPadding(0, 0, dp(11), 0);
             tab.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
+                    if (isCurrentTab(customId, mode)) return;   // 已是当前模式：点了不再切换/刷新
                     v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(90).start();
                     final View tabView = v;
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
@@ -1859,6 +1872,14 @@ public class MainActivity extends Activity {
         return "玩家";
     }
 
+    /** 该格是否就是当前已选中的模式（和 refreshMenu 的高亮判断一致） */
+    private boolean isCurrentTab(String customId, int mode) {
+        int m = modeOf(this);
+        Mods.Mode curCustom = Mods.currentMode(this);
+        if (customId != null) return m == 9 && curCustom != null && customId.equals(curCustom.id);
+        return mode == m && !(m == 9 && curCustom != null);
+    }
+
     static int modeOf(android.content.Context c) {
         int v = AccountManager.prefs(c, PREFS).getInt(KEY_MODE, 0);
         return v < 0 ? 0 : v;
@@ -2239,6 +2260,7 @@ public class MainActivity extends Activity {
         veil.animate().alpha(1f).setDuration(190).start();
         veil.postDelayed(new Runnable() {
             public void run() {
+                MenuMusic.enterGame();
                 startActivity(it);
                 overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
                 veil.postDelayed(new Runnable() {
@@ -2377,9 +2399,16 @@ public class MainActivity extends Activity {
         root.addView(pickImg);
 
         final boolean musicOn = !"off".equals(sp.getString("wz_music", "on"));
+        final boolean menuMusicOn = !"off".equals(sp.getString("wz_menu_music", "on"));
         final boolean sfxOn = !"off".equals(sp.getString("wz_sound", "on"));
-        switchBox.addView(UiKit.switchRow(this, "背景音乐", null, musicOn, new UiKit.OnToggle() {
+        switchBox.addView(UiKit.switchRow(this, "背景音乐", "对局内的背景音乐", musicOn, new UiKit.OnToggle() {
             public void onChanged(boolean now) { sp.edit().putString("wz_music", now ? "on" : "off").apply(); }
+        }));
+        switchBox.addView(UiKit.switchRow(this, "主菜单音乐", "主菜单循环播放的曲子", menuMusicOn, new UiKit.OnToggle() {
+            public void onChanged(boolean now) {
+                sp.edit().putString("wz_menu_music", now ? "on" : "off").apply();
+                if (now) MenuMusic.ensure(MainActivity.this); else MenuMusic.pause();
+            }
         }));
         switchBox.addView(UiKit.switchRow(this, "音效", null, sfxOn, new UiKit.OnToggle() {
             public void onChanged(boolean now) { sp.edit().putString("wz_sound", now ? "on" : "off").apply(); }
@@ -2390,6 +2419,23 @@ public class MainActivity extends Activity {
         switchBox.addView(UiKit.switchRow(this, "新版音效", "开着是这版新做的打击/防御音和牌专属音；关掉退回老版本的命中、防御两声，牌专属音不出声", sfxNewNow, new UiKit.OnToggle() {
             public void onChanged(boolean now) { sp.edit().putBoolean("wz_sfx_new", now).apply(); }
         }));
+
+        // 按键音效：主菜单/按钮点按音，独立开关，默认开，不随对局音效
+        final boolean keyOn = !"off".equals(sp.getString("wz_key_sound", "on"));
+        switchBox.addView(UiKit.switchRow(this, "按键音效", "主菜单和按钮的点按音，独立于对局音效", keyOn, new UiKit.OnToggle() {
+            public void onChanged(boolean now) { sp.edit().putString("wz_key_sound", now ? "on" : "off").apply(); }
+        }));
+
+        // 临时诊断：查看主菜单 BGM 起播/暂停/释放记录，反馈问题时截图这一屏
+        View diagBtn = UiKit.button(this, "查看音乐诊断日志");
+        UiKit.pressable(diagBtn, new View.OnClickListener() {
+            public void onClick(View v) {
+                String log = getSharedPreferences("wz_diag", MODE_PRIVATE).getString("wz_menu_log", "");
+                UiKit.message(MainActivity.this, "音乐诊断",
+                        log.isEmpty() ? "暂无日志" : log, "知道了", null, null, null, false);
+            }
+        });
+        switchBox.addView(diagBtn);
 
         // 战斗特效：一个总开关，默认打开（出牌飞行 + 命中冲击 + 伤害/回血飘字 + 防御护罩）
         final boolean fxOnNow = sp.getBoolean("wz_fx", true);

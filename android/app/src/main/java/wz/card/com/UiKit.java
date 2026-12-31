@@ -28,6 +28,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -397,7 +398,8 @@ public final class UiKit {
         int sw = a.getResources().getDisplayMetrics().widthPixels;
         int sh = a.getResources().getDisplayMetrics().heightPixels;
         int w = (int) (sw * widthRatio);
-        int h = (int) (sh * heightRatio);
+        // heightRatio <= 0：面板高度按内容自适应，不强行占屏幕比例
+        int h = heightRatio <= 0 ? FrameLayout.LayoutParams.WRAP_CONTENT : (int) (sh * heightRatio);
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(w, h);
         plp.gravity = Gravity.CENTER;
         root.addView(panel, plp);
@@ -432,6 +434,108 @@ public final class UiKit {
                 }).start();
         Fullscreen.applyDialog(a, d);
         return d;
+    }
+
+    /** 奖励弹窗里的一格：内置贴图资源优先，否则用 bitmap；badge 是数量角标，name 是格底名称 */
+    public static final class RewardItem {
+    public final int res;
+    public final android.graphics.Bitmap bm;
+    public final String badge;
+    public final String name;
+    public RewardItem(int res, String badge, String name) { this.res = res; this.bm = null; this.badge = badge; this.name = name; }
+    public RewardItem(android.graphics.Bitmap bm, String badge, String name) { this.res = 0; this.bm = bm; this.badge = badge; this.name = name; }
+    }
+
+    /**
+     * 通用"获得物品"奖励弹窗：标题居中 + 横排奖励格 + 确定按钮。
+     * 入场动画复用 dialog 的浮起，奖励格再逐格弹入。
+     */
+    public static Dialog rewardDialog(Activity a, String title, java.util.List<RewardItem> items, Runnable onConfirm) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setPadding(dp(a, 20), dp(a, 16), dp(a, 20), dp(a, 14));
+
+        TextView head = title(a, title, 18);
+        head.setGravity(Gravity.CENTER);
+        page.addView(head, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        View dec = new View(a);
+        dec.setBackground(round(GOLD, 2, 0, 0, a));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 3));
+        dlp.topMargin = dp(a, 8);
+        page.addView(dec, dlp);
+
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(0, dp(a, 20), 0, dp(a, 6));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        page.addView(row, rlp);
+
+        int n = items == null ? 0 : items.size();
+        for (int i = 0; i < n; i++) {
+        RewardItem it = items.get(i);
+        LinearLayout cell = new LinearLayout(a);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        FrameLayout card = new FrameLayout(a);
+        card.setBackground(round(0xFF16212E, 14, 0x663FBF72, 1, a));
+        ImageView iv = new ImageView(a);
+        int imgSize = dp(a, 54);
+        FrameLayout.LayoutParams ivlp = new FrameLayout.LayoutParams(imgSize, imgSize);
+        ivlp.gravity = Gravity.CENTER;
+        card.addView(iv, ivlp);
+        if (it.res != 0) iv.setImageResource(it.res);
+        else if (it.bm != null) iv.setImageBitmap(it.bm);
+
+        TextView badge = text(a, it.badge, 12.5f, TEXT, true);
+        badge.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        blp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        blp.topMargin = dp(a, 6);
+        card.addView(badge, blp);
+
+        int cardSize = dp(a, 92);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(cardSize, cardSize);
+        clp.rightMargin = i < n - 1 ? dp(a, 14) : 0;
+        card.setLayoutParams(clp);
+        cell.addView(card);
+
+        TextView nm = text(a, it.name, 11.5f, DIM, false);
+        nm.setGravity(Gravity.CENTER);
+        nm.setPadding(0, dp(a, 8), 0, 0);
+        cell.addView(nm);
+
+        LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        cell.setLayoutParams(cellLp);
+        row.addView(cell);
+
+        // 逐格弹入：从缩小透明浮起来，间隔 70ms
+        cell.setScaleX(0.6f);
+        cell.setScaleY(0.6f);
+        cell.setAlpha(0f);
+        cell.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(120 + i * 70)
+            .setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
+
+        final Dialog[] dref = new Dialog[1];
+        TextView ok = primary(a, "确定");
+        ok.setPadding(dp(a, 30), 0, dp(a, 30), 0);
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (dref[0] != null) dref[0].dismiss();
+                if (onConfirm != null) onConfirm.run();
+            }
+        });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 42));
+        olp.topMargin = dp(a, 16);
+        page.addView(ok, olp);
+
+        dref[0] = dialog(a, page, 0.60f, 0, false);
+        UiSound.reward(a);
+        return dref[0];
     }
 
     /** 弹窗标准头：左侧竖条 + 标题/副标题 + 关闭 */

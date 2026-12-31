@@ -40,6 +40,12 @@ public class NewYearQuizActivity extends Activity {
     private boolean locked;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        MenuMusic.ensure(this);
+    }
+
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         root = (LinearLayout) UiKit.screen(this);

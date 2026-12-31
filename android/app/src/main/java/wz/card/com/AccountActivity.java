@@ -49,6 +49,7 @@ public class AccountActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        MenuMusic.ensure(this);
         refreshAll();
     }
 

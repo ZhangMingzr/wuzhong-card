@@ -69,6 +69,12 @@ public class LobbyActivity extends Activity implements NetManager.Listener, Peer
     private Runnable ticker;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        MenuMusic.ensure(this);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Fullscreen.apply(this);

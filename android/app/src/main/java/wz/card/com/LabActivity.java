@@ -66,6 +66,12 @@ public class LabActivity extends Activity {
     private Mods.Mode draftMode;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        MenuMusic.ensure(this);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Fullscreen.apply(this);

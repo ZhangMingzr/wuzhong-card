@@ -86,6 +86,7 @@ public class ProfileActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Fullscreen.apply(this);
+        MenuMusic.ensure(this);
         refresh();
     }
 

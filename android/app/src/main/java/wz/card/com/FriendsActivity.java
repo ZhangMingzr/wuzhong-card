@@ -92,6 +92,7 @@ public class FriendsActivity extends Activity implements PeerBus.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        MenuMusic.ensure(this);
         bus.addListener(this);
         tipView.setText(bus.isConnected() ? "好友服务已连接" : "好友服务连接中…");
         rebuild();

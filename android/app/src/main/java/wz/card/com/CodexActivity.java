@@ -44,6 +44,12 @@ public class CodexActivity extends Activity {
     private final List<CardDef> list = new ArrayList<CardDef>();
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        MenuMusic.ensure(this);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Fullscreen.apply(this);

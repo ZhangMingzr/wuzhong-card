@@ -63,12 +63,16 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     // playRaw 临时 MediaPlayer 引用：切后台时停止释放
     private final java.util.List<MediaPlayer> rawMps = new java.util.ArrayList<MediaPlayer>();
     private MediaPlayer bgm;
+    // 对局 BGM 是否已做过首次淡入：复用实例续播不再渐入，避免每次回前台都渐强
+    private boolean bgmFadedIn = false;
+    // 切后台/暂停前记录的播放位置（ms），回来接着放，不重头播
+    private int bgmPos = 0;
+    private int marchPos = 0;
     private boolean soundOn = true;
     /** 新版音效：关掉就退回原来那几声响（hit1/hit2、defend_sfx） */
     private boolean sfxNewOn = true;
     private int oldHitRot = 0;
     private boolean musicOn = true;
-    private static boolean startSfxPlayed = false;
 
     // 联机模式（本轮骨架：对手先以 AI 兜底跑通流程，远程驱动在后续联调阶段接入）
     private boolean onlineMode = false;
@@ -494,9 +498,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             if (trainBtn != null) trainBtn.setVisibility(View.VISIBLE);
             openTraining();
         }
-        // 开局音效：只播一次，用MediaPlayer
-        if (soundOn && !startSfxPlayed) {
-            startSfxPlayed = true;
+        // 开局音效：每开一局新对局播一次；续局/重建不重复播
+        if (soundOn && !restoredGame) {
             try {
                 playRaw(R.raw.start_sfx, 1f);
             } catch (Exception ignored) {}
@@ -591,7 +594,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 try { m = MainActivity.modeOf(GameActivity.this); } catch (Throwable ignored) { m = 0; }
             }
             bgm = MediaPlayer.create(this, m == 6 ? R.raw.river_bgm : R.raw.bgm);
-            if (bgm != null) { bgm.setLooping(true); bgm.setVolume(0.5f, 0.5f); }
+            if (bgm != null) { bgm.setLooping(true); bgm.setVolume(0f, 0f); }
+            bgmFadedIn = false;
         }
     }
 
@@ -601,17 +605,17 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (snowView != null) { snowView.paused = false; snowView.invalidate(); }
         boolean autoPaused = pausedByBackground;
         pausedByBackground = false;
-        if (marchOn && marchBgm != null && !autoPaused) {
-            try { marchBgm.start(); } catch (Exception ignored) {}
+        if (marchOn && !autoPaused) {
+            resumeMarchBgm();
         }
-        if (bgm != null && musicOn && !autoPaused) {
+        if (musicOn && !autoPaused) {
             // 恢复的对局不用等开局音效，立刻起BGM；新开对局等2秒
             int delay = restoredGame ? 0 : 2000;
             try {
                 handler.postDelayed(new Runnable() { public void run() {
-                    // 延迟期间若已回主菜单销毁，绝不能再把已释放的播放器拉起来
-                    if (activityDestroyed || bgm == null) return;
-                    try { bgm.start(); } catch (Exception ignored) {}
+                    // 延迟期间若已回主菜单销毁，绝不能再把播放器拉起来
+                    if (activityDestroyed) return;
+                    ensureBgmPlaying();
                 } }, delay);
             } catch (Exception ignored) {}
         }
@@ -631,6 +635,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         }
         // 切后台时落盘保存单机残局，进程被杀也能从主菜单续局
         persistResume();
+        snapshotBgmPos();
+        snapshotMarchPos();
         if (bgm != null) {
             try { bgm.pause(); } catch (Exception ignored) {}
         }
@@ -1102,6 +1108,12 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (passBtn != null) passBtn.setText(defenseCb != null ? "不防(ESC)" : "不出(ESC)");
         if (roundLabel != null && engine != null) {
             roundLabel.setText("第 " + engine.fieldRoundNow() + " 回合");
+        }
+        // 仓库键：禁用模式 / 本人已出局时隐藏，不露出一个点了没用的入口
+        if (wareBtn != null) {
+            Player me0 = game.players.isEmpty() ? null : game.players.get(0);
+            boolean alive = me0 != null && !me0.dead && me0.hp > 0;
+            wareBtn.setVisibility((sTrainMode || noWare || !alive) ? View.GONE : View.VISIBLE);
         }
         renderPlayers();
         renderHand();
@@ -2669,6 +2681,134 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         marchOn = false;
     }
 
+    /** 当前对局应使用的循环 BGM 资源：疯狂段 / 排球模式 / 普通 */
+    private int currentBgmRes() {
+        if (chaosBgmOn) return R.raw.chaos_bgm;
+        if (game != null && game.mode == 6) return R.raw.river_bgm;
+        return R.raw.bgm;
+    }
+
+    /** 记录暂停前的 BGM 播放位置，供回来接着放 */
+    private void snapshotBgmPos() {
+        try { if (bgm != null) bgmPos = bgm.getCurrentPosition(); } catch (Throwable ignored) {}
+    }
+    private void snapshotMarchPos() {
+        try { if (marchBgm != null) marchPos = marchBgm.getCurrentPosition(); } catch (Throwable ignored) {}
+    }
+
+    /** 对局 BGM 淡入：0 音量起步，400ms 内渐到 0.5（仅新实例/首次起播调用） */
+    private void fadeInBgm(final MediaPlayer target) {
+        if (target == null) return;
+        try { target.setVolume(0f, 0f); } catch (Throwable ignored) {}
+        final MediaPlayer mp = target;
+        final int steps = 6;
+        final long stepMs = 400 / steps;
+        for (int i = 1; i <= steps; i++) {
+            final float v = 0.5f * i / steps;
+            handler.postDelayed(new Runnable() {
+                public void run() { if (mp != null) try { mp.setVolume(v, v); } catch (Throwable ignored) {} }
+            }, stepMs * i);
+        }
+    }
+
+    /** 退出对局：普通 BGM 与进行曲先淡出约 300ms，再真正 finish，避免戛然而止 */
+    private void fadeOutBgmThenFinish() {
+        final MediaPlayer b = bgm;
+        final MediaPlayer m = marchBgm;
+        final int steps = 6;
+        final long stepMs = 300 / steps;
+        for (int i = 1; i <= steps; i++) {
+            final float v = 0.5f * (1 - (float) i / steps);
+            handler.postDelayed(new Runnable() {
+                public void run() {
+                    if (b != null) try { b.setVolume(v, v); } catch (Throwable ignored) {}
+                    if (m != null) try { m.setVolume(v, v); } catch (Throwable ignored) {}
+                }
+            }, stepMs * i);
+        }
+        handler.postDelayed(new Runnable() {
+            public void run() { GameActivity.super.finish(); }
+        }, 320);
+    }
+
+    @Override
+    public void finish() {
+        fadeOutBgmThenFinish();
+    }
+
+    /** 续播普通 BGM：优先复用旧实例从暂停位置接着放；实例失效才重建并回到记录位置 */
+    private void resumeBgm() {
+        if (activityDestroyed || !musicOn) return;
+        if (game != null && game.gameOver) return;
+        MediaPlayer mp = bgm;
+        if (mp == null) {
+            mp = MediaPlayer.create(getApplicationContext(), currentBgmRes());
+            if (mp != null) {
+                mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                if (bgmPos > 0) mp.seekTo(bgmPos);
+                mp.start();
+                fadeInBgm(mp);
+                bgmFadedIn = true;
+            }
+            bgm = mp;
+            return;
+        }
+        try {
+            if (bgmPos > 0) mp.seekTo(bgmPos);
+            mp.start();
+            if (!bgmFadedIn) { fadeInBgm(mp); bgmFadedIn = true; }
+        } catch (Throwable t) {
+            try { mp.release(); } catch (Throwable ignored) {}
+            mp = MediaPlayer.create(getApplicationContext(), currentBgmRes());
+            if (mp != null) {
+                mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                if (bgmPos > 0) mp.seekTo(bgmPos);
+                mp.start();
+                fadeInBgm(mp);
+                bgmFadedIn = true;
+            }
+            bgm = mp;
+        }
+    }
+
+    /** 续播运动员进行曲：优先复用旧实例从暂停位置接着放；实例失效才重建并回到记录位置 */
+    private void resumeMarchBgm() {
+        if (activityDestroyed) return;
+        MediaPlayer mp = marchBgm;
+        if (mp == null) {
+            mp = MediaPlayer.create(getApplicationContext(), R.raw.yundongyuanjinxingqu);
+            if (mp != null) {
+                mp.setLooping(true);
+                mp.setVolume(0.5f, 0.5f);
+                if (marchPos > 0) mp.seekTo(marchPos);
+                mp.start();
+            }
+            marchBgm = mp;
+            return;
+        }
+        try {
+            if (marchPos > 0) mp.seekTo(marchPos);
+            mp.start();
+        } catch (Throwable t) {
+            try { mp.release(); } catch (Throwable ignored) {}
+            mp = MediaPlayer.create(getApplicationContext(), R.raw.yundongyuanjinxingqu);
+            if (mp != null) {
+                mp.setLooping(true);
+                mp.setVolume(0.5f, 0.5f);
+                if (marchPos > 0) mp.seekTo(marchPos);
+                mp.start();
+            }
+            marchBgm = mp;
+        }
+    }
+
+    /** 确保循环 BGM 在播：接着上次位置续播 */
+    private void ensureBgmPlaying() {
+        resumeBgm();
+    }
+
     @Override
     public void bgmMarch(final boolean on) {
         handler.post(new Runnable() { public void run() {
@@ -2678,8 +2818,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                     if (marchOn) return;
                     marchOn = true;
                     // 当前背景音乐暂停（不销毁，回来接着放）
+                    snapshotBgmPos();
                     if (bgm != null) { try { bgm.pause(); } catch (Exception ignored) {} }
-                    marchBgm = MediaPlayer.create(GameActivity.this, R.raw.yundongyuanjinxingqu);
+                    marchPos = 0;
+                    marchBgm = MediaPlayer.create(getApplicationContext(), R.raw.yundongyuanjinxingqu);
                     if (marchBgm != null) {
                         marchBgm.setLooping(true);
                         marchBgm.setVolume(0.5f, 0.5f);
@@ -2693,10 +2835,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                         try { marchBgm.release(); } catch (Exception ignored) {}
                         marchBgm = null;
                     }
-                    // 控结束了：默认背景音乐接着放
-                    if (bgm != null && musicOn) {
-                        try { bgm.start(); } catch (Exception ignored) {}
-                    }
+                    marchPos = 0;
+                    // 控结束了：背景音乐接着上次位置放
+                    ensureBgmPlaying();
                 }
             } catch (Exception ignored) {}
         }});
@@ -3213,6 +3354,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     private void switchToChaosBgm() {
         if (!musicOn) return;
         try {
+            bgmPos = 0;
             if (bgm != null) {
                 try { bgm.stop(); } catch (Exception ignored) {}
                 try { bgm.release(); } catch (Exception ignored) {}
@@ -3221,8 +3363,10 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             bgm = MediaPlayer.create(this, R.raw.chaos_bgm);
             if (bgm != null) {
                 bgm.setLooping(true);
-                bgm.setVolume(0.5f, 0.5f);
+                bgm.setVolume(0f, 0f);
                 bgm.start();
+                fadeInBgm(bgm);
+                bgmFadedIn = true;
             }
         } catch (Exception ignored) {}
     }
@@ -3671,6 +3815,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 // 选择观战/返回主菜单期间先暂停，其他人不再继续打，点了观战才恢复
                 game.paused = true;
                 render();   // 弹窗背后留的是当前战场这一帧，不是模式背景图
+                snapshotBgmPos();
                 if (bgm != null) { try { bgm.pause(); } catch (Exception ignored) {} }
                 final String cause = deathCause();
                 // 先在战场中央亮出死因横幅，留场看清是怎么没的，停顿后再弹选择框
@@ -3693,7 +3838,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                                         spectating = true;
                                         game.paused = false;
                                         render();
-                                        if (bgm != null && musicOn) { try { bgm.start(); } catch (Exception ignored) {} }
+                                        ensureBgmPlaying();
                                     }
                                 }, false);
                     }
@@ -3774,6 +3919,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     // ===== 暂停菜单 =====
     private void showPauseMenu() {
         game.paused = true;
+        snapshotBgmPos();
         if (bgm != null) { try { bgm.pause(); } catch (Exception ignored) {} }
         UiKit.choice(this, "暂停", "PAUSED · 对局已暂停",
                 new String[]{"继续对局", "设置", "回主菜单"},
@@ -3790,7 +3936,12 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
 
     private void resumeFromPause() {
         game.paused = false;
-        if (bgm != null && musicOn) { try { bgm.start(); } catch (Exception ignored) {} }
+        if (marchOn) {
+            // 被控进行曲在播：接着上次位置续播，普通 BGM 保持暂停，避免两路叠加
+            resumeMarchBgm();
+        } else {
+            ensureBgmPlaying();
+        }
     }
 
     /** 暂停里的「设置」：真正的开关面板，关掉立刻生效、重开对局也记得 */
@@ -4988,8 +5139,9 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         if (wh.isEmpty()) { toast(qin ? "大秦仓库是空的，大秦胜利带回的牌会存在这里" : "仓库是空的，回主菜单去市场买牌"); return; }
         final boolean defenseMode = defenseCb != null;
         boolean meAlive = me != null && !me.dead && me.hp > 0;
-        // 任何时候都能取牌：不再限定自己回合/被攻击时，只要活着、对局没结束、引擎不在结算中即可
-        boolean allow = meAlive && !game.gameOver && !game.busy;
+        // 任意时候都能取牌：不限自己回合/被攻击时，也不受引擎忙碌（AI/联机回合）限制；
+        // 只要活着、对局没结束即可。弹窗期间挂起回合切换，关掉弹窗再恢复。
+        boolean allow = meAlive && !game.gameOver;
         if (!allow) { toast("现在还不能取牌"); return; }
         if (me.hand.size() >= Game.HAND_LIMIT) { toast("手牌已满"); return; }
 

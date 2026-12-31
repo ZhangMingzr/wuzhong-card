@@ -19,6 +19,19 @@ public final class UiSound {
     public static void error(Context c)      { play(c, R.raw.win_error, 1f); }
     /** 极寒把硬盘/U盘冻坏：Windows 硬件连接失败音 */
     public static void hwFail(Context c)     { play(c, R.raw.win_hw_fail, 1f); }
+    /** 获得物品/奖励弹窗弹出：领奖音 */
+    public static void reward(Context c)     { play(c, R.raw.sfx_reward, 1f); }
+
+    /**
+     * 主菜单界面按键音：独立开关 wz_key_sound（默认开），不随对局音效/对局音乐开关。
+     * 当前素材 sfx_mouse1 被反馈像勺子刮碗，先暂停发声；待提供干净的短滴答点击音后再接入。
+     */
+    public static void keyClick(Context c) {
+        if (c == null) return;
+        SharedPreferences sp = AccountManager.prefs(c, "wz_prefs");
+        if ("off".equals(sp.getString("wz_key_sound", "on"))) return;
+        // TODO(按键音素材)：换成干净短促的点击音后，在此 MediaPlayer.create 播放
+    }
 
     /** 音效开关在偏好里，键和对局一致：wz_sound = on / off */
     public static boolean on(Context c) {

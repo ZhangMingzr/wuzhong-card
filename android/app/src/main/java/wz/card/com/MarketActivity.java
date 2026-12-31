@@ -557,6 +557,12 @@ public class MarketActivity extends Activity {
         return tv;
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        MenuMusic.ensure(this);
+    }
+
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Fullscreen.apply(this);
@@ -1266,8 +1272,11 @@ public class MarketActivity extends Activity {
                 Store.addCard(this, d);
                 got++;
             }
-            Toast.makeText(this, "用 " + (got * need) + " 张团刊换了 " + got + " 张 " + d.name,
-                    Toast.LENGTH_SHORT).show();
+            if (got > 0) {
+                java.util.List<UiKit.RewardItem> rewards = new java.util.ArrayList<UiKit.RewardItem>();
+                rewards.add(rewardCard(d, got));
+                UiKit.rewardDialog(this, "获得物品", rewards, null);
+            }
             qty = 1;
             keepGridScroll = true;
             pendingSelIndex = indexOfSel();
@@ -1284,7 +1293,9 @@ public class MarketActivity extends Activity {
             return;
         }
         for (int i = 0; i < qty; i++) Store.addCard(this, d);
-        Toast.makeText(this, "买入 " + d.name + " ×" + qty + "，已放入仓库", Toast.LENGTH_SHORT).show();
+        java.util.List<UiKit.RewardItem> rewards = new java.util.ArrayList<UiKit.RewardItem>();
+        rewards.add(rewardCard(d, qty));
+        UiKit.rewardDialog(this, "获得物品", rewards, null);
         qty = 1;
         keepGridScroll = true;
         pendingSelIndex = indexOfSel();
@@ -1307,8 +1318,9 @@ public class MarketActivity extends Activity {
             earned += Store.sellPrice(d);
         }
         Store.addCoins(this, earned);
-        Toast.makeText(this, "卖掉 " + n + " 张 " + d.name + "，+" + earned + " 五中币",
-                Toast.LENGTH_SHORT).show();
+        java.util.List<UiKit.RewardItem> rewards = new java.util.ArrayList<UiKit.RewardItem>();
+        rewards.add(new UiKit.RewardItem(R.drawable.biz_coin, "+" + earned, "五中币"));
+        UiKit.rewardDialog(this, "获得物品", rewards, null);
         qty = 1;
         int left = Store.countOf(this, d.id, qinWare);
         int pos = indexOfId(d.id);
@@ -1355,7 +1367,9 @@ public class MarketActivity extends Activity {
         }
         Store.addCard(this, d);
         Store.markDailyClaimed(this);
-        Toast.makeText(this, "每日礼包：抽到「" + d.name + "」，已放入仓库", Toast.LENGTH_LONG).show();
+        java.util.List<UiKit.RewardItem> rewards = new java.util.ArrayList<UiKit.RewardItem>();
+        rewards.add(rewardCard(d, 1));
+        UiKit.rewardDialog(this, "获得物品", rewards, null);
         refreshAll();
     }
 
@@ -1479,13 +1493,14 @@ public class MarketActivity extends Activity {
                 }
                 Store.saveWarehouse(MarketActivity.this, remain, qinWare);
                 Store.addCoins(MarketActivity.this, earned);
-                Toast.makeText(MarketActivity.this,
-                        "转卖 " + soldCards + " 张，+" + earned + " 五中币", Toast.LENGTH_SHORT).show();
                 keepGridScroll = true;   // 转卖完也停在原地，别弹回最顶
                 pendingSelIndex = -1;
                 sel = null;
                 refreshAll();
                 if (dref[0] != null) dref[0].dismiss();
+                java.util.List<UiKit.RewardItem> rewards = new java.util.ArrayList<UiKit.RewardItem>();
+                rewards.add(new UiKit.RewardItem(R.drawable.biz_coin, "+" + earned, "五中币"));
+                UiKit.rewardDialog(MarketActivity.this, "获得物品", rewards, null);
             }
         });
         foot.addView(sell, new LinearLayout.LayoutParams(0, UiKit.dp(this, 44), 1.2f));
@@ -1526,6 +1541,16 @@ public class MarketActivity extends Activity {
             return;
         }
         iv.setImageResource(R.drawable.placeholder_card);
+    }
+
+    /** 奖励弹窗里的牌格：内置牌走 drawable，自定义牌走相册图，兜底占位牌 */
+    private UiKit.RewardItem rewardCard(CardDef d, int qty) {
+    String resName = "502jiaoshui".equals(d.id) ? "n502jiaoshui" : ("naichabing".equals(d.id) ? "mixuebingbingnaicha" : d.id);
+    int res = getResources().getIdentifier(resName, "drawable", getPackageName());
+    if (res != 0) return new UiKit.RewardItem(res, "×" + qty, d.name);
+    android.graphics.Bitmap mb = Mods.bitmap(this, d.id);
+    if (mb != null) return new UiKit.RewardItem(mb, "×" + qty, d.name);
+    return new UiKit.RewardItem(R.drawable.placeholder_card, "×" + qty, d.name);
     }
 
     private void paintCheck(TextView box, boolean on) {
