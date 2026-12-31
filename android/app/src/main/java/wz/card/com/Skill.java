@@ -127,6 +127,8 @@ public class Skill {
     public boolean unplayable;       // 奖状：禁止出牌
     public boolean clearOneNeg;      // 一包卫生纸：清掉自己一个自选负面
     public String gainCardId;        // 清完负面后获得的牌
+    public int gainCardCount;        // 获得指定牌的数量（#1/#4/#9/#20）
+    public String gainCardId2;        // 获得的第二张牌（#9 橡皮）
     public int infectPct;            // 大鼻涕纸：命中后 N% 概率让对方感染新冠
     public int extraVal;             // 小手板：主伤害之后再追加一段伤害（防不住）
     public String extraEle;          // 追加伤害的元素
@@ -372,6 +374,23 @@ public class Skill {
     public int reuseUses;          // 扇子 Pro：留在手里还能再用几次
     public boolean choiceHealDmg;  // 六中战旗：二选一（回 3 血 / 伤害永久 +1）
 
+    // ===== 2026-12-31 手写稿 29 张新牌 =====
+    public int ctrlAoeCount;       // 控制 AOE 人数（#8 木桌子控2人）
+    public boolean lockOnlyKey;    // #21 万能锁：仅万能开钥匙可防/解
+    public int reflectSelfPct;     // #15 钓尺尺：N% 概率反弹给自己
+    public boolean sweepAllHand;   // #26 铲车刷子：刷光对方全部手牌
+    public int banRefillTurns;      // #26 对方接下来 N 回合不能补牌
+    public int randomSellMin;      // #17 五中币：随机卖价下限
+    public int randomSellMax;
+    public boolean sellRandom;
+    public boolean beastSummon;    // #28 召唤生物标记
+    public int beastHp; public int beastPhysBlock; public int beastAtk; public int beastCtrl;
+    public boolean extraPlayBow;   // #14 机械弓：装备不消失，每回合多1张
+    public boolean immuneCold;      // #27 免疫极寒
+    public boolean softRuler;       // #12 软尺：累计受伤÷2加伤
+    public boolean noDeckNoMarket; // #7 不进牌堆/市场
+    public boolean winDirect;      // #18 请假条：收走全场手牌后直接判胜
+
     public Skill setNoBlock() { this.noBlock = true; return this; }
     public Skill setRepeatPlay() { this.repeatPlay = true; return this; }
     public Skill setDmgTrueTurns(int n) { this.dmgTrueTurns = n; return this; }
@@ -407,4 +426,21 @@ public class Skill {
     public Skill setPickFromDeck() { this.pickFromDeck = true; return this; }
     public Skill setReuse(int n) { this.reuseUses = n; return this; }
     public Skill setChoiceHealDmg() { this.choiceHealDmg = true; return this; }
-}
+
+    public Skill setGainCard(String id, int n) { this.gainCardId = id; this.gainCardCount = n; return this; }
+    public Skill setGainCard2(String id2) { this.gainCardId2 = id2; return this; }
+    public Skill setCtrlAoe(int n) { this.ctrlAoeCount = n; return this; }
+    public Skill setLockOnlyKey() { this.lockOnlyKey = true; return this; }
+    public Skill setReflectSelfPct(int p) { this.reflectSelfPct = p; return this; }
+    public Skill setSweepAllHand() { this.sweepAllHand = true; return this; }
+    public Skill setBanRefillTurns(int n) { this.banRefillTurns = n; return this; }
+    public Skill setRandomSell(int min, int max) { this.sellRandom = true; this.randomSellMin = min; this.randomSellMax = max; return this; }
+    public Skill setBeast(String id, int hp, int physBlock, int atk, int ctrl) {
+        this.beastSummon = true; this.gainCardId = id; this.beastHp = hp; this.beastPhysBlock = physBlock;
+        this.beastAtk = atk; this.beastCtrl = ctrl; return this;
+    }
+    public Skill setExtraPlayBow() { this.extraPlayBow = true; return this; }
+    public Skill setImmuneCold() { this.immuneCold = true; return this; }
+    public Skill setSoftRuler() { this.softRuler = true; return this; }
+    public Skill setNoDeckNoMarket() { this.noDeckNoMarket = true; return this; }
+    public Skill setWinDirect() { this.winDirect = true; return this; }}

@@ -251,6 +251,10 @@ public class ResumeStore {
         o.put("dead", p.dead);
         o.put("team", p.team == null ? "" : p.team);
         o.put("hungnu", p.hungnu);
+        o.put("beast", p.beast);
+        o.put("beastAtk", p.beastAtk);
+        o.put("beastCtrl", p.beastCtrl);
+        o.put("beastRewardId", p.beastRewardId == null ? "" : p.beastRewardId);
         o.put("peasant", p.peasant);
         o.put("retreated", p.retreated);
         o.put("jin", p.jin);
@@ -288,6 +292,9 @@ public class ResumeStore {
         o.put("periodicDrawTurns", p.periodicDrawTurns);
         o.put("periodicDrawCards", p.periodicDrawCards);
         o.put("bonusDmg", p.bonusDmg);
+        o.put("totalTakenDmg", p.totalTakenDmg);
+        o.put("softRulerArmed", p.softRulerArmed);
+        o.put("immuneColdArmed", p.immuneColdArmed);
         o.put("ammo", p.ammo);
         o.put("extraPlays", p.extraPlays);
         o.put("bagged", p.bagged);
@@ -397,6 +404,11 @@ public class ResumeStore {
         p.dead = o.optBoolean("dead", false);
         p.team = o.optString("team", "");
         p.hungnu = o.optBoolean("hungnu", false);
+        p.beast = o.optBoolean("beast", false);
+        p.beastAtk = o.optInt("beastAtk", 0);
+        p.beastCtrl = o.optInt("beastCtrl", 0);
+        String brw = o.optString("beastRewardId", "");
+        p.beastRewardId = brw.isEmpty() ? null : brw;
         p.peasant = o.optBoolean("peasant", false);
         p.retreated = o.optBoolean("retreated", false);
         p.jin = o.optBoolean("jin", false);
@@ -436,6 +448,9 @@ public class ResumeStore {
         p.periodicDrawTurns = o.optInt("periodicDrawTurns", 0);
         p.periodicDrawCards = o.optInt("periodicDrawCards", 0);
         p.bonusDmg = o.optInt("bonusDmg", 0);
+        p.totalTakenDmg = o.optInt("totalTakenDmg", 0);
+        p.softRulerArmed = o.optBoolean("softRulerArmed", false);
+        p.immuneColdArmed = o.optBoolean("immuneColdArmed", false);
         p.ammo = o.optInt("ammo", 0);
         p.extraPlays = o.optInt("extraPlays", 0);
         p.bagged = o.optBoolean("bagged", false);

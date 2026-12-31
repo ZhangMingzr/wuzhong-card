@@ -162,10 +162,12 @@ public class Game {
             "xinguan", "van", "tietuguan", "chanche", "chaojisaozhou", "tuankan", "hanjiaxiaomao", "cilei",
             "huailedeshizhong", "wuzhonghonglanxiaofu", "zhongbiaopro", "xiangpi", "bijibendiannao",
             "zuqiuwang", "jiangzhuang", "chanchehong"));
-        // 红星铲车：一局只有 1% 概率发到，整局最多一张，市场买不到
+        // 红星铲车：发牌只有 1% 概率发到，整局最多一张；市场仍可买，一颗星 150 五中币
         boolean giveRedChanche = rng.nextDouble() < 0.01;
         // 城南老虎：一局只有 5% 概率发到，整局最多一张（市场仍可买）
         boolean giveChengnan = rng.nextDouble() < 0.05;
+        // 五年中考 / 请假条：5 星红星，一局只有 0.1% 概率发到，整局最多一张（市场仍可买）
+        boolean giveRed5 = rng.nextDouble() < 0.001;
         for (CardDef d : CardLibrary.ALL) {
             if (!deckAllowed(d)) continue;
             if ("chanchehong".equals(d.id)) {
@@ -175,6 +177,11 @@ public class Game {
             // 城南老虎：5% 概率才发到，否则这局牌堆里没有
             if ("chengnanlaohu".equals(d.id)) {
                 if (giveChengnan) deck.add(new CardDef(d.id, d.name, d.stars, d.skills));
+                continue;
+            }
+            // 五年中考 / 请假条：0.1% 概率才发到，否则这局牌堆里没有
+            if ("wunianzhongkao".equals(d.id) || "qingjiatiao".equals(d.id)) {
+                if (giveRed5) deck.add(new CardDef(d.id, d.name, d.stars, d.skills));
                 continue;
             }
             // 铁实心球：1% 概率才发到，否则这局牌堆里没有
@@ -320,6 +327,8 @@ public class Game {
     private boolean deckAllowed(CardDef d) {
         // 虚拟牌（冻硬的蜜雪冰冰奶茶这类）只能由规则当场生成，永远不进牌堆
         if (d.virtual) return false;
+        // 吸卧白板：任何模式都发不到、市场买不了，仅大会议室胜利奖励
+        if (d.skills != null) for (Skill s : d.skills) if (s != null && s.noDeckNoMarket) return false;
         if (mode == 4) return CHAOS_CARDS.contains(d.id);
         if (mode == 8) return MEETING_CARDS.contains(d.id);
         if (mode == 5) return d.qinOnly;
@@ -374,7 +383,7 @@ public class Game {
     }
 
     public void drawCards(Player p, int n) {
-        if (p != null && p.skipRefillTurn) return;   // 兵粮寸断：本回合摸不了牌
+        if (p != null && (p.skipRefillTurn || p.noDrawTurns > 0 || p.beast)) return;   // 兵粮寸断 / 铲车刷子 / 召唤生物：摸不了牌
         for (int i = 0; i < n; i++) {
             if (p.hand.size() >= HAND_LIMIT) break;
             if (deck.isEmpty()) {

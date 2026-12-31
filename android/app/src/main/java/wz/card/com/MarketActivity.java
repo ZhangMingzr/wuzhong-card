@@ -41,7 +41,7 @@ import java.util.Map;
 public class MarketActivity extends Activity {
 
     /** 市场不可购买（雪球/雪块/冰溜子是极寒专属） */
-    private static final String[] MARKET_HIDDEN = { "xueqiu", "xuekuai", "bingliuzi", "jiangzhuang", "tuankan" };
+    private static final String[] MARKET_HIDDEN = { "xueqiu", "xuekuai", "bingliuzi", "jiangzhuang", "tuankan", "xiwobaiban" };
 
     /** 上上批（清洁系列 6 张）：和本批一样保留置顶与「新上架」角标，撤批由用户说了算 */
     private static final String[] PREV_IDS = {

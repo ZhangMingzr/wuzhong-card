@@ -26,7 +26,7 @@ public class Store {
     private static final String KEY_DAILY = "wz_daily_date";
 
     /** 市场不可购买（雪球/雪块/冰溜子是极寒专属，雪块只能由雪球冻成），每日礼包同样不送 */
-    private static final String[] MARKET_HIDDEN = { "xueqiu", "xuekuai", "bingliuzi", "tuankan" };
+    private static final String[] MARKET_HIDDEN = { "xueqiu", "xuekuai", "bingliuzi", "tuankan", "xiwobaiban" };
 
     private static SharedPreferences sp(Context c) {
         return AccountManager.prefs(c, PREFS);
@@ -202,6 +202,13 @@ public class Store {
         if (c != null && c.custom) {
             int p = Mods.priceOf(c.id);
             return Math.max(0, p / 2);
+        }
+        if (c != null && c.skills != null) {
+            for (Skill s : c.skills) {
+                if (s != null && s.sellRandom) {
+                    return s.randomSellMin + new Random().nextInt(Math.max(1, s.randomSellMax - s.randomSellMin + 1));
+                }
+            }
         }
         if (c != null && c.skills != null) {
             for (Skill s : c.skills) {

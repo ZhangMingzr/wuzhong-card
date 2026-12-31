@@ -24,7 +24,7 @@ public class CardDef {
     public boolean sgOnly;
     /** 远程攻击牌：扔出去/射出去的牌（河流战争里不会被水冲走） */
     public boolean ranged;
-    /** 红星超稀有牌：卡面标红星，市场买不到（一局 1% 才发到） */
+    /** 红星牌：卡面标红星，市场可买，一颗星 150 五中币（发牌时概率较低） */
     public boolean redStar;
     /** 实验室自定义模组牌：卡面用玩家上传的图，不进市场/仓库/图鉴 */
     public boolean custom;

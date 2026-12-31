@@ -3712,6 +3712,15 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                         int base = Store.winReward(game.players.size());
                         int reward = game.mode == 0 ? base : base * 2;
                         Store.addCoins(GameActivity.this, reward);
+                        // 大会议室（mode 8）胜利：奖励一台吸卧白板
+                        boolean gotXw = false;
+                        if (game.mode == 8) {
+                            CardDef xw = CardLibrary.byId("xiwobaiban");
+                            if (xw != null) {
+                                Store.addCard(GameActivity.this, xw);
+                                gotXw = true;
+                            }
+                        }
                         // 手牌带回仓库（从仓库取出的牌出库后不回仓库）
                         Player me = game.players.get(0);
                         List<String> skip = new ArrayList<String>(fromWarehouse);
@@ -3728,7 +3737,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                         }
                         extra = "\n+" + reward + " 五中币" + (game.mode == 0 ? "" : "（玩法模式双倍）")
                             + "\n带回仓库 " + brought + " 张牌"
-                            + (fromWarehouse.size() > 0 ? "（取出的 " + fromWarehouse.size() + " 张不回仓库）" : "");
+                            + (fromWarehouse.size() > 0 ? "（取出的 " + fromWarehouse.size() + " 张不回仓库）" : "")
+                            + (gotXw ? "\n奖励：大会议室获胜，获得【吸卧白板】一台" : "");
                     } else {
                         extra = "\n本局没有获得五中币，手牌丢失";
                     }
@@ -5246,6 +5256,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
     /** 指定 AI 用自己那张头像图：烈焰鸟、铁管生各自一张，其余 AI 仍用默认小人 */
     private static String aiAvatarRes(Player p) {
         if (p != null && p.isAI) {
+            if (p.beast) return "av_dongbeidalinzi";
             if ("烈焰鸟".equals(p.name)) return "av_lieyanniao";
             if ("铁管生".equals(p.name)) return "av_tieguansheng";
             if ("蓝精灵".equals(p.name)) return "av_lanjingling";

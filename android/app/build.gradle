@@ -36,8 +36,8 @@ android {
         beta {
             dimension "channel"
             applicationId "wz.card.beta"
-            versionCode 1390
-            versionName "2.3.177-beta"
+            versionCode 1392
+            versionName "2.3.179-beta"
         }
     }
 

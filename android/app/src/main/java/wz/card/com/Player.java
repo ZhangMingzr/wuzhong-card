@@ -136,6 +136,10 @@ public class Player {
     // ===== 大秦模式状态 =====
     public String team;               // 分队：jin（钢金甲+火烈鸟）/ min（玩家+农民军）/ qin（秦军）/ xiongnu（匈奴）
     public boolean hungnu;            // 是否为匈奴单位
+    public boolean beast;             // #28 召唤生物（东北大林子虎）：不能出牌只会攻击
+    public int beastAtk;              // 野兽每回合物理伤害
+    public int beastCtrl;             // 野兽命中后控制回合数
+    public String beastRewardId;       // 野兽被打死时，击杀者获得的牌 id
     public boolean peasant;           // 是否为农民军（大秦：唯一不受缺粮限制的单位）
     public boolean retreated;         // 匈奴已撤退（头像变灰）
     public boolean jin;
@@ -172,6 +176,9 @@ public class Player {
     public boolean reviveReady;       // 司母戒顶：还能复活一次
     public int snowCoatLeft;          // 装雪的棉套：还剩几回合解冻
     public int ondrawDraw;            // 被攻击时摸几张（竹节蛇 1 / 黄金竹节蛇 2）
+    public int totalTakenDmg;          // #12 软尺：本局累计受到的伤害（加伤 = 累计受伤 ÷ 2）
+    public boolean softRulerArmed;     // #12 软尺已装备
+    public boolean immuneColdArmed;    // #27 帽子：免疫极寒
 
     public Player(String name, boolean isAI, int avatarColor) {
         this.name = name;

@@ -963,6 +963,7 @@ public class GameEngine {
     /** 即时补牌：手牌少于3张或手里没有攻击牌就补，不等自己回合 */
     private void refillIfNeeded(Player p) {
         if (p == null || p.dead || p.hp <= 0) return;
+        if (p.beast) return;   // 召唤生物不补牌
         if (game.customNoRefill) return;   // 自制模式：关掉补牌，打光就是没牌了
         if (p.skipRefillTurn) return;   // 兵粮寸断：本回合不补牌
         if (!hasAttackCard(p)) refillAttacks(p);
@@ -981,6 +982,7 @@ public class GameEngine {
         if (game.customNoRefill) return;
         for (Player q : game.players) {
             if (q == null || q.dead || q.hp <= 0) continue;
+            if (q.beast) continue;   // 召唤生物不补牌
             if (q.skipRefillTurn) continue;
             if (!hasAttackCard(q)) refillAttacks(q);
             if (q.hand.size() <= 3) {
@@ -1352,6 +1354,7 @@ public class GameEngine {
     public boolean hasColdArmor(Player p) {
         if (p.physBlock > 0) return true;
         if (p.coldGuardLeft > 0) return true;
+        if (p.immuneColdArmed) return true;   // #27 屎一样的帽子：免疫极寒
         for (CardDef e : p.equips) {
             if (e != null && COLD_ARMOR.contains(e.id)) return true;
         }
@@ -2385,6 +2388,18 @@ public class GameEngine {
             if (skill.equipPersist) p.permPhysBlock += 1; else p.physBlock += 1;
         }
         if ("physBlock2".equals(skill.eq)) p.physBlock += skill.physBlockVal;
+        if ("softRuler".equals(skill.eq)) {
+            p.softRulerArmed = true;
+            host.log(p.name + "装备了【软尺】：受伤越多伤害越高，加伤 = 累计受伤 ÷ 2");
+        }
+        if ("extraPlayBow".equals(skill.eq)) {
+            p.extraPlaysNext += 1;
+            host.log(p.name + "装备了【机械弓】：留在场上，每回合可多出 1 张牌");
+        }
+        if (skill.immuneCold) {
+            p.immuneColdArmed = true;
+            host.log(p.name + "戴上【" + card.name + "】：免疫极寒");
+        }
         if ("shovelSnow3".equals(skill.eq)) p.snowToolTurns = 3;
         if ("shovelChanche".equals(skill.eq)) {
             // 铲车极寒里装备铲雪：保暖 +3 物理防御；铲车自带的 3 防被打空后铲车一起被打坏、保暖失效
@@ -2423,6 +2438,29 @@ public class GameEngine {
         return false;
     }
 
+    /** #28 召唤生物：回合开始直接扑向一个活人，物理伤害 + 控制；自己不持有手牌、不能防御 */
+    private void beastAct(final Player beast) {
+        checkWin();
+        if (game.gameOver) return;
+        List<Player> os = game.aliveOthers(beast);
+        if (os.isEmpty()) {
+            host.post(new Runnable() { public void run() { nextTurn(); } }, 700);
+            return;
+        }
+        final Player t = os.get(game.rng.nextInt(os.size()));
+        host.log(beast.name + "扑向" + t.name + "！");
+        applyDamage(t, beast, beast.beastAtk, "phys", false, new Callback() {
+            public void done() {
+                if (!t.dead && t.hp > 0 && beast.beastCtrl > 0) {
+                    t.controlled = true; t.coldControl = false; t.controlSkipped = false;
+                    t.ctrlStacks = Math.max(t.ctrlStacks + beast.beastCtrl, beast.beastCtrl);
+                    host.log(t.name + "被" + beast.name + "按住，被控" + beast.beastCtrl + "回合！");
+                }
+                host.post(new Runnable() { public void run() { nextTurn(); } }, 700);
+            }
+        });
+    }
+
     public void aiTurn(final Player p) {
         checkWin();
         if (game.gameOver) return;
@@ -2433,6 +2471,8 @@ public class GameEngine {
             host.log(p.name + "被控，跳过出牌");
             nextTurn(); return;
         }
+        // #28 召唤生物：不出牌，回合开始直接扑向一个活人
+        if (p.beast) { beastAct(p); return; }
         if (p.hand.isEmpty()) {
             host.post(new Runnable() { public void run() { nextTurn(); } }, 700);
             return;
@@ -3515,6 +3555,8 @@ public class GameEngine {
         if (attacker.dmgX2 && game.mode != 5) dmg *= 2;
         // 娃娃鱼：被缠住的人伤害 +N
         if (attacker.weakDmgUp > 0) dmg += attacker.weakDmgUp;
+        // #12 软尺：累计受伤越多，加伤越高（加伤 = 累计受伤 ÷ 2）
+        if (attacker.softRulerArmed) dmg += attacker.totalTakenDmg / 2;
         // 四楼大会议室：第 10 回合起会议室闷热，所有人攻击力 -1（同一张牌只扣一次）
         if (game.mode == 8 && game.fieldRound >= 10 && dmg > 0 && !heatCutThisPlay) {
             heatCutThisPlay = true;
@@ -5335,6 +5377,7 @@ public class GameEngine {
             host.log((source == null || source == target ? "" : source.name + "把") + target.name + "听死了！");
         } else {
             target.hp = Math.max(0, target.hp - (rawDmg));
+            if (rawDmg > 0) target.totalTakenDmg += rawDmg;   // #12 软尺：累计受伤（加伤 = 累计受伤 ÷ 2）
             host.floatDamage(target, rawDmg);
             if (rawDmg > 0) host.hitImpact(source, target, rawDmg);
             boolean lethalHit = target.hp <= 0;
@@ -5405,6 +5448,14 @@ public class GameEngine {
                 target.deathBy = source.name;
                 target.deathWeapon = weaponNow;
                 target.deathKind = "attack";
+                // #28 召唤生物被打死：击杀者获得奖励牌（城南老虎）
+                if (target.beast && target.beastRewardId != null && !source.dead && source.hp > 0) {
+                    CardDef rp = CardLibrary.byId(target.beastRewardId);
+                    if (rp != null) {
+                        source.hand.add(new CardDef(rp.id, rp.name, rp.stars, rp.skills));
+                        host.log(source.name + "打死了" + target.name + "，获得一只【" + rp.name + "】！");
+                    }
+                }
             } else {
                 target.deathBy = null;
                 target.deathWeapon = null;
@@ -5529,6 +5580,21 @@ public class GameEngine {
             applyControl(attacker, target, atkCard, skill, cb);
         } else if (!target.isAI) {
             host.askDefense(attacker, atkCard, skill, 0, new DefenseCallback() { public void chosen(CardDef defCard, Skill defSkill) {
+                // #21 万能锁：只有万能开钥匙能解，其他防御牌一律挡不住
+                if (skill.lockOnlyKey) {
+                    if (defCard != null && "wannengkaiyaoshi".equals(defCard.id)) {
+                        int idx = target.hand.indexOf(defCard);
+                        if (idx >= 0) target.hand.remove(idx);
+                        showDefenseCard(target, defCard);
+                        game.addDiscard(atkCard); game.addDiscard(defCard);
+                        host.log(target.name + "用万能开钥匙解开了" + attacker.name + "的万能锁！");
+                        host.post(wrap(cb), 700);
+                        return;
+                    }
+                    host.log(target.name + "的防御挡不住万能锁，只有万能开钥匙能解！");
+                    applyControl(attacker, target, atkCard, skill, cb);
+                    return;
+                }
                 // 螺丝刀拆解：把来袭的控制牌直接拆掉，控制随牌一起作废（原来漏了这一支，卡拆了但人还是被控）
                 if (defCard != null && defSkill != null && defSkill.dismantle) {
                     int idx = target.hand.indexOf(defCard);
@@ -5805,6 +5871,13 @@ public class GameEngine {
                 host.log(p.name + "挣脱束缚，对" + t.name + "造成3点真伤！");
                 applyDamage(t, p, 3, "phys", false, new Callback() { public void done() {} });
             }
+        } else if ("stool3".equals(rw)) {
+            // #20 米奇妙妙屋：被关的人控满三回合结束后，获得 3 张长在桌子上的凳子
+            CardDef proto = CardLibrary.byId("zhuozishangdengzi");
+            if (proto != null) {
+                for (int i = 0; i < 3; i++) p.hand.add(new CardDef(proto.id, proto.name, proto.stars, proto.skills));
+                host.log(p.name + "从米奇妙妙屋出来，获得 3 张【" + proto.name + "】");
+            }
         }
     }
 
@@ -5866,6 +5939,27 @@ public class GameEngine {
                 host.log(self.name + "手里没有别的牌可以拿去换");
             } else {
                 host.log(t.name + "没有手牌可换");
+            }
+        }
+    }
+
+    /** 打出后获得指定牌（可多张 + 第二张），进自己手牌 */
+    private void gainCards(Player self, Skill skill) {
+        if (skill.gainCardId != null) {
+            CardDef proto = CardLibrary.byId(skill.gainCardId);
+            int n = Math.max(1, skill.gainCardCount);
+            if (proto != null) {
+                for (int i = 0; i < n; i++) {
+                    self.hand.add(new CardDef(proto.id, proto.name, proto.stars, proto.skills));
+                }
+                host.log(self.name + "获得" + n + "张【" + proto.name + "】");
+            }
+        }
+        if (skill.gainCardId2 != null) {
+            CardDef proto2 = CardLibrary.byId(skill.gainCardId2);
+            if (proto2 != null) {
+                self.hand.add(new CardDef(proto2.id, proto2.name, proto2.stars, proto2.skills));
+                host.log(self.name + "获得一张【" + proto2.name + "】");
             }
         }
     }
@@ -6371,6 +6465,26 @@ public class GameEngine {
             if (usedCard != null) game.addDiscard(usedCard);
             cb.done(); return;
         }
+        // #8 木桌子：控 N 个活人一回合
+        if (skill.ctrlAoeCount > 0) {
+            int turns = skill.ctrlTurns > 0 ? skill.ctrlTurns : 1;
+            List<Player> os = new ArrayList<Player>();
+            for (Player t : game.aliveOthers(self)) {
+                if (t.immuneControl || t.immuneCtrlLeft > 0 || t.immuneNegAll) continue;
+                os.add(t);
+            }
+            java.util.Collections.shuffle(os, game.rng);
+            int n = Math.min(skill.ctrlAoeCount, os.size());
+            for (int i = 0; i < n; i++) {
+                Player t = os.get(i);
+                t.controlled = true; t.coldControl = false; t.controlSkipped = false;
+                t.ctrlStacks = Math.max(t.ctrlStacks + turns, turns);
+                host.log(self.name + "用木桌子压住" + t.name + "，被控" + turns + "回合不能出牌");
+                if (t.isRemote) sendControlTo(t, turns, false);
+            }
+            if (usedCard != null) game.addDiscard(usedCard);
+            cb.done(); return;
+        }
         if (skill.immuneCtrlTurns > 0) {
             self.immuneCtrlLeft = Math.max(self.immuneCtrlLeft, skill.immuneCtrlTurns);
             self.immuneControl = true;
@@ -6796,6 +6910,8 @@ public class GameEngine {
             cb.done();
             return;
         }
+        // #1/#4/#9：打出后获得指定牌（附加效果，挂在 func 技能上）；召唤生物牌的 gainCardId 是死亡奖励，不在此发
+        if (!skill.beastSummon && (skill.gainCardId != null || skill.gainCardId2 != null)) gainCards(self, skill);
         if (usedCard != null && !periodicEquipped) game.addDiscard(usedCard);
         cb.done();
     }
@@ -7126,6 +7242,87 @@ public class GameEngine {
                     if (usedCard != null) game.addDiscard(usedCard);
                     t.tauntBy = self;
                     host.log(self.name + "抱出四不像恶心了" + t.name + "，" + t.name + "下次出牌只能打" + self.name);
+                    cb.done();
+                }
+                public void canceled() {
+                    if (usedCard != null) self.hand.add(usedCard);
+                    game.busy = false; host.clearBattle(); host.render();
+                    host.log("取消了，牌退回手牌");
+                }
+            });
+            return true;
+        }
+
+        // #18 请假条：百万撤离，收走全场手牌（含自己），直接判胜
+        if (skill.winDirect) {
+            for (Player o : game.alivePlayers()) {
+                for (CardDef c : o.hand) {
+                    if (c == null || c.virtual) continue;
+                    self.hand.add(c);
+                }
+                o.hand.clear();
+            }
+            host.log(self.name + "打出【请假条】：百万撤离，带走所有人（含自己）的牌，直接获胜！");
+            if (usedCard != null) game.addDiscard(usedCard);
+            game.gameOver = true;
+            host.onGameOver(!self.isAI && !self.isRemote, self);
+            cb.done(); return true;
+        }
+
+        // #28 东北大林子虎：召唤一个只会攻击的生物单位
+        if (skill.beastSummon) {
+            Player beast = new Player("东北大林子虎", true, 0xE67E22);
+            beast.beast = true;
+            beast.hp = skill.beastHp;
+            beast.maxHp = skill.beastHp;
+            beast.permPhysBlock = skill.beastPhysBlock;
+            beast.beastAtk = skill.beastAtk;
+            beast.beastCtrl = skill.beastCtrl;
+            beast.beastRewardId = skill.gainCardId;
+            game.players.add(beast);
+            host.log(self.name + "召唤出东北大林子虎！15 血、2 永久物防，不能出牌只会攻击，打 8 物理并控 5 回合");
+            if (usedCard != null) game.addDiscard(usedCard);
+            cb.done(); return true;
+        }
+
+        // #26 铲车刷子：刷光目标全部手牌，目标接下来 N 回合不能补牌
+        if (skill.sweepAllHand) {
+            List<Player> os2 = new ArrayList<Player>();
+            for (Player o : game.aliveOthers(self)) if (validTargetFor(self, o)) os2.add(o);
+            if (os2.isEmpty()) {
+                host.log("场上没有可下手的人，【铲车刷子】退回手牌");
+                if (usedCard != null) self.hand.add(usedCard);
+                cb.done(); return true;
+            }
+            final int ban = skill.banRefillTurns;
+            final Runnable act = new Runnable() { public void run() {
+                java.util.Collections.shuffle(os2, game.rng);
+                Player t = os2.get(0);
+                int n = t.hand.size();
+                for (int i = n - 1; i >= 0; i--) {
+                    CardDef c = t.hand.remove(i);
+                    game.addDiscard(c);
+                }
+                t.noDrawTurns = Math.max(t.noDrawTurns, ban);
+                t.skipRefillTurn = true;
+                host.log(self.name + "用铲车刷子刷光了" + t.name + "的全部手牌（" + n + " 张），接下来 " + ban + " 回合不能补牌");
+                if (usedCard != null) game.addDiscard(usedCard);
+                cb.done();
+            }};
+            if (self.isAI) { act.run(); return true; }
+            host.pickTarget(new TargetCallback() {
+                public void picked(Player target) {
+                    java.util.Collections.shuffle(os2, game.rng);
+                    Player t = target;
+                    int n = t.hand.size();
+                    for (int i = n - 1; i >= 0; i--) {
+                        CardDef c = t.hand.remove(i);
+                        game.addDiscard(c);
+                    }
+                    t.noDrawTurns = Math.max(t.noDrawTurns, ban);
+                    t.skipRefillTurn = true;
+                    host.log(self.name + "用铲车刷子刷光了" + t.name + "的全部手牌（" + n + " 张），接下来 " + ban + " 回合不能补牌");
+                    if (usedCard != null) game.addDiscard(usedCard);
                     cb.done();
                 }
                 public void canceled() {

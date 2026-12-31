@@ -33,7 +33,7 @@ public class CardLibrary {
         return false;
     }
 
-    /** 红星超稀有牌：卡面带红星，市场买不到 */
+    /** 红星牌：卡面带红星，市场可买，一颗星 150 五中币（定价见 Store.marketPrice） */
     private static CardDef redStar(CardDef d) {
         d.redStar = true;
         return d;
@@ -717,7 +717,77 @@ public class CardLibrary {
             // 红星铲车：一局 1% 才发到，整局最多一张；现在市场能买，一颗星 150 五中币
             redStar(c("chanchehong", "铲车", 5,
                 func("直接把一个人铲死，防都防不住").setKillDirect(),
-                equip("shovelChanche", "装备：极寒里铲雪保暖，物理防御+3；防御被打没后铲车也被打坏")))
+                equip("shovelChanche", "装备：极寒里铲雪保暖，物理防御+3；防御被打没后铲车也被打坏"))),
+
+            // ===== 2026-12-31 手写稿批次（29 张） =====
+            c("jiangtaijiu", "讲台（旧）", 3,
+                func("翻一张牌；以旧换新：控自己一回合，获得一张新讲台")
+                    .setDraw(1).setSelfCtrl(1).setGainCard("jiangtaixin", 1)),
+            c("jiangtaixin", "讲台（新）", 4,
+                func("摸 4 张牌").setDraw(4)),
+            c("kongxifangshuye", "空的西方树叶", 3,
+                atk(3, "magic", "呲水：造成 3 魔法伤害")),
+            c("xifangshuye", "西方树叶", 4,
+                func("回血 2 血，获得一个空瓶").setHeal(2).setGainCard("kongxifangshuye", 1),
+                atk(2, "phys", "扔出空瓶：造成 2 物理伤害")),
+            c("zhayoudibi", "炸油的笔", 3,
+                atk(1, "magic", "造成 1 魔法伤害")),
+            c("ganmaoling666", "666 感冒灵", 3,
+                def("免疫魔法效果，清除自身全部负面效果").setSpecialVaccine()),
+            c("xiwobaiban", "吸卧白板", 3,
+                func("无技能；任何模式都发不到、市场买不了；大会议室胜利一次奖励一台，可卖 15000 五中币")
+                    .setSell(15000).setNoDeckNoMarket().setUnplayable()),
+            c("muzhuozi", "木桌子", 4,
+                atk(3, "phys", "造成 3 物理伤害"),
+                func("控 2 人一回合").setCtrlAoe(2),
+                func("摸 1 张牌").setDraw(1)),
+            c("baiban", "白板（写字用的）", 4,
+                func("用白板讲课，控所有人一回合").setCtrlAllOthers(),
+                func("摸一支笔和一块橡皮").setGainCard("lvbi", 1).setGainCard2("xiangpi")),
+            c("lvbi", "笔", 2,
+                atk(1, "phys", "造成 1 物理伤害")),
+            redStar(c("wunianzhongkao", "五年中考三十年模拟", 5,
+                func("学死一个人（真伤，挡不住）").setKillDirect())),
+            c("ruanchixin", "软尺", 3,
+                equip("softRuler", "装备：受伤越多伤害越高，加伤 = 累计受伤 ÷ 2").setSoftRuler()),
+            c("chaochanggangchi", "超长刃钢尺", 4,
+                atk(3, "phys", "造成 3 物理伤害"),
+                def("被动：砍碎一张来袭防御牌").setDodge()),
+            c("jixiegong", "机械弓", 4,
+                equip("extraPlayBow", "装备：不消失留在场上，每回合可出 2 张牌").setExtraPlayBow().setEquipPersist()),
+            c("diaochichi", "钓尺尺", 3,
+                atk(3, "phys", "造成 3 物理伤害，50% 概率被尺子碎片反弹给自己").setReflectSelfPct(50)),
+            c("renminbi", "人民币", 3,
+                func("变卖物，带出可卖 500 五中币").setSell(500).setUnplayable()),
+            c("wuzhongbi", "五中币", 3,
+                func("变卖物，带出随机卖 200～300 五中币").setRandomSell(200, 300).setUnplayable()),
+            redStar(c("qingjiatiao", "请假条", 5,
+                func("百万撤离：带走所有人（含自己）的牌，直接获胜").setWinDirect())),
+            c("manghe", "盲盒", 3,
+                func("摸 1 张牌").setDraw(1)),
+            c("miqimiaomiaowu", "米奇妙妙屋", 4,
+                ctrl("把别人关进了米奇妙妙屋，控三回合；结束后他获得 3 张长在桌子上的凳子")
+                    .setCtrlTurns(3).setRewardAfterCtrl("stool3")),
+            c("wannengsuo", "万能锁锁头", 3,
+                ctrl("锁一个人控一回合；他若防御，多控一回合；只有万能开钥匙能解").setLockOnlyKey()),
+            c("lanwangqiu", "篮王求", 2,
+                atk(1, "phys", "造成 1 真伤").setTrueDmg()),
+            c("xuediao", "雪雕", 3,
+                equip("physBlock1", "装备：防物理伤害，可被针类铲走").setEquipPersist()),
+            c("shiyizhanqi", "屎一样的五中战旗", 2,
+                def("防 1 物理伤害").setBlock(1).setDefOnly("phys"),
+                atk(1, "magic", "造成 1 魔法伤害")),
+            c("daxiaohui", "大校徽", 3,
+                equip("reviveOnce", "复活一次")),
+            c("chancheshua", "铲车刷子", 3,
+                func("刷掉对方全部手牌，对方接下来 2 回合不能补牌").setSweepAllHand().setBanRefillTurns(2)),
+            c("shiyidemaozi", "屎一样的帽子", 2,
+                equip("physBlock1", "装备：防物理伤害，免疫极寒").setEquipPersist().setImmuneCold()),
+            c("dongbeidalinzi", "东北大林子虎", 4,
+                func("召唤东北大林子虎参战：15 血、2 永久物防，只会攻击，打 8 物理并控 5 回合")
+                    .setBeast("chengnanlaohu", 15, 2, 8, 5)),
+            c("huoniaomian", "火鸟面", 2,
+                func("回 2 血").setHeal(2))
         };
     }
 
