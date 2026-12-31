@@ -6051,7 +6051,8 @@ public class GameEngine {
                 if (!t.hand.isEmpty()) {
                     CardDef c = t.hand.remove(game.rng.nextInt(t.hand.size()));
                     game.addDiscard(c);
-                    host.log(self.name + "扫走了" + t.name + "的【" + c.name + "】");
+                    String verb = usedCard != null && "shanzipro".equals(usedCard.id) ? "扇飞了" : "扫走了";
+                    host.log(self.name + verb + t.name + "的【" + c.name + "】");
                     refillIfNeeded(t);
                 } else host.log(t.name + "没手牌可扫");
             }
@@ -6775,6 +6776,24 @@ public class GameEngine {
                     }
                 });
             }
+            return;
+        }
+        // 可复用 N 次的功能牌（扇子 Pro）：出手后留在手里，剩余次数扣到 0 才进弃牌堆；
+        // 剩余次数复用硬盘/糖果的 copyRemain 字段，手牌角标直接显示「剩N」
+        if (usedCard != null && skill.reuseUses > 0) {
+            CardDef reuseInst = usedCard;
+            if (CardLibrary.byId(reuseInst.id) == reuseInst) {
+                reuseInst = new CardDef(reuseInst.id, reuseInst.name, reuseInst.stars, reuseInst.skills);
+            }
+            if (reuseInst.copyRemain < 0) reuseInst.copyRemain = skill.reuseUses;
+            reuseInst.copyRemain--;
+            if (reuseInst.copyRemain > 0) {
+                self.hand.add(reuseInst);
+                host.log(self.name + "的【" + reuseInst.name + "】还能扇飞 " + reuseInst.copyRemain + " 次");
+            } else {
+                game.addDiscard(reuseInst);
+            }
+            cb.done();
             return;
         }
         if (usedCard != null && !periodicEquipped) game.addDiscard(usedCard);
