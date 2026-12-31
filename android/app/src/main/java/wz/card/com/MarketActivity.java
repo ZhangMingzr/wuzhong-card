@@ -926,6 +926,18 @@ public class MarketActivity extends Activity {
             detail.addView(de, dlp);
         }
 
+        if (d.lore != null && !d.lore.trim().isEmpty()) {
+            TextView loreTv = new TextView(this);
+            loreTv.setText(d.lore);
+            loreTv.setTextSize(10);
+            loreTv.setTextColor(0xFF7E8899);
+            loreTv.setLineSpacing(dp(3), 1f);
+            LinearLayout.LayoutParams lrlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lrlp.topMargin = dp(6);
+            detail.addView(loreTv, lrlp);
+        }
+
         detail.addView(divider());
 
         qtyTradeIn = 0;

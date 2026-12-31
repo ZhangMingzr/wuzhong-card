@@ -217,6 +217,8 @@ public class GameEngine {
         default void chainThrow(Player from, Player to) { }
         /** 吃糖剥下糖纸：头像上飘一张糖纸 */
         default void wrapperGain(Player p) { }
+        /** 舔包：死者手牌一张一张飞到凶手手上，凶手头上飘“舔到 N 张”（默认不做事） */
+        default void lootCards(Player from, Player to, java.util.List<CardDef> cards) { }
     }
 
     /** 洞其中的屠：出牌时选定的目标，挣脱束缚后打他 */
@@ -1148,9 +1150,8 @@ public class GameEngine {
                 if (isMyTurnSlot(p)) host.post(new Runnable() { public void run() { nextTurn(); } }, 700);
                 return;
             } else if (p.ctrlStacks > 1) {
-                // 多层控制：扣掉一层，清跳过标记，本回合继续跳过
+                // 多层控制：扣掉一层，本轮继续跳过（跳过标记保持，下一轮按剩余层数继续扣/解除）
                 p.ctrlStacks--;
-                p.controlSkipped = false;
                 p.ctrlChain++;
                 host.log(p.name + "又被控住，继续跳过出牌（还剩" + p.ctrlStacks + "层）");
                 game.busy = false;
@@ -1202,6 +1203,15 @@ public class GameEngine {
         p.controlSkipped = false;
         p.ctrlChain = 0;
         p.ctrlBy = null;
+    }
+
+    /** 替扛/转移成功后：原被控者身上若正是本次攻击者上的控制，一并甩给替扛者，让原被控者解脱 */
+    private void releaseControlIfFromAttacker(Player defender, Player attacker) {
+        if (defender != null && defender.controlled && defender.ctrlBy == attacker) {
+            releaseControl(defender);
+            finishControlRelease(defender);
+            host.log(defender.name + "的控制被甩给了别人，解脱了");
+        }
     }
 
     private void finishControlRelease(Player p) {
@@ -1349,6 +1359,12 @@ public class GameEngine {
     /** 给目标染上新冠：370安全卫士挡下这次新冠后消失，并摸回一张370；魔法防具也能免疫；否则才感染 */
     private void grantVirus(Player target, Player source) {
         if (target == null || target.dead || target.hp <= 0) return;
+        if (target.virus > 0) return;
+        // 防诈金鱼 APP：整局免除自己身上所有负面效果，新冠也被挡下
+        if (target.immuneNegAll) {
+            host.log(target.name + "有防诈金鱼 APP，免除了这次新冠！");
+            return;
+        }
         CardDef guard = adminGuardEquip(target);
         if (guard != null) {
             target.equips.remove(guard);
@@ -3733,7 +3749,7 @@ public class GameEngine {
         // 被控无法防御（提前拦截，确保所有攻击路径都硬吃）
         if (defender.controlled) {
             host.log(defender.name + "被控无法防御！");
-            if (skillIn.virus) defender.virus = 1;
+            if (skillIn.virus) grantVirus(defender, attacker);
             if (skillIn.dot != null) { defender.dot = skillIn.dot.turns; defender.dotVal = skillIn.dot.val; }
             game.addDiscard(atkCard);
             doDestroy(skillIn, defender);
@@ -4167,7 +4183,7 @@ public class GameEngine {
         if (remain > 0) {
             // 没挡干净：附带效果 + 剩余伤害
             if (skillIn != null) {
-                if (skillIn.virus) { defender.virus = 1; host.log(defender.name + "感染新冠！每回合-1血"); }
+                if (skillIn.virus) grantVirus(defender, attacker);
                 if (skillIn.dot != null) { defender.dot = skillIn.dot.turns; defender.dotVal = skillIn.dot.val; }
                 doDestroy(skillIn, defender);
             }
@@ -4590,8 +4606,7 @@ public class GameEngine {
     private void applyStatusEffects(Player target, Skill skillIn) {
         if (target == null || skillIn == null) return;
         if (skillIn.virus) {
-            target.virus = 1;
-            host.log(target.name + "感染新冠！每回合-1血");
+            grantVirus(target, null);
         }
         if (skillIn.dot != null) {
             target.dot = skillIn.dot.turns;
@@ -4668,6 +4683,7 @@ public class GameEngine {
             if (tDmg != dmg) host.log("【田瑞的帽子】把转出去的伤害翻了倍：" + tDmg);
             applyStatusEffects(ft, atkSkill);
             passControlTo(attacker, ft, atkSkill);
+            releaseControlIfFromAttacker(defender, attacker);
             applyDamage(ft, attacker, tDmg, ele, false, new Callback() {
                 public void done() { host.post(wrap(cb), 700); }
             });
@@ -4692,6 +4708,7 @@ public class GameEngine {
                 if (tDmg != dmg) host.log("【田瑞的帽子】把转出去的伤害翻了倍：" + tDmg);
                 applyStatusEffects(t, atkSkill);
                 passControlTo(attacker, t, atkSkill);
+                releaseControlIfFromAttacker(defender, attacker);
                 applyDamage(t, attacker, tDmg, ele, false, new Callback() {
                     public void done() { host.post(wrap(cb), 700); }
                 });
@@ -4788,8 +4805,7 @@ public class GameEngine {
                 if (defender.virus > 0) {
                     host.log("大鼻涕纸糊了一脸！" + defender.name + "本来就在咳，接着咳");
                 } else {
-                    defender.virus = 1;
-                    host.log("大鼻涕纸糊中了！" + defender.name + "感染新冠，每回合掉血");
+                    grantVirus(defender, attacker);
                 }
             } else {
                 host.log("大鼻涕纸糊在" + defender.name + "衣服上了，没感染上");
@@ -4874,7 +4890,7 @@ public class GameEngine {
             }});
             return;
         }
-        if (skillIn.virus) { defender.virus = 1; host.log(defender.name + "感染新冠！每回合-1血"); }
+        if (skillIn.virus) grantVirus(defender, attacker);
         if (skillIn.dot != null) { defender.dot = skillIn.dot.turns; defender.dotVal = skillIn.dot.val; host.log(defender.name + "被红笔标记！"); }
         doDestroy(skillIn, defender);
         applyDamage(defender, attacker, dmg, ele, false, new Callback() { public void done() {
@@ -5415,6 +5431,7 @@ public class GameEngine {
                     left = 0;
                 }
             }
+            recomputeImmuneCold(target);
         }
 
         if (killNow) {
@@ -5512,7 +5529,10 @@ public class GameEngine {
                 } else if (!target.beast && killerAlive && !target.hand.isEmpty()) {
                     // 舔包：凶手把死者全部手牌拿走（召唤生物没有手牌，不舔）
                     int n = target.hand.size();
-                    for (int i = n - 1; i >= 0; i--) source.hand.add(target.hand.remove(i));
+                    List<CardDef> looted = new ArrayList<CardDef>();
+                    for (int i = n - 1; i >= 0; i--) looted.add(target.hand.remove(i));
+                    source.hand.addAll(looted);
+                    host.lootCards(target, source, looted);
                     host.log(source.name + " 打死 " + target.name + "，舔走全部手牌（" + n + " 张）！");
                 }
             } else {
@@ -7883,6 +7903,16 @@ public class GameEngine {
         return false;
     }
 
+    /** 装备被打坏/拿走后，重算极寒保暖：身上还有任意保暖装备才算保暖，否则保暖失效 */
+    private void recomputeImmuneCold(Player p) {
+        if (p == null) return;
+        for (CardDef ec : p.equips) {
+            if (ec == null || ec.skills == null) continue;
+            for (Skill sk : ec.skills) if (sk != null && sk.immuneCold) { p.immuneColdArmed = true; return; }
+        }
+        p.immuneColdArmed = false;
+    }
+
     /** 把某件装备挂在原主身上的效果撤掉（装备牌本身已经被钩走） */
     private void clearEquipBuff(Player p, Skill sk) {
         if (p == null || sk == null) return;
@@ -7905,6 +7935,7 @@ public class GameEngine {
         else if ("shovelSnow3".equals(eq)) p.snowToolTurns = 0;
         else if ("shovelChanche".equals(eq)) { p.physBlock = Math.max(0, p.physBlock - 3); p.chancheBlock = 0; }
         else if ("kouzhaoArmor".equals(eq)) p.maskMagic = 0;
+        if (sk.immuneCold) recomputeImmuneCold(p);
     }
 
     /** 哇哇鱼被动：把身上所有负面清掉 */

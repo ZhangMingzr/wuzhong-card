@@ -28,6 +28,10 @@ public class CardDef {
     public boolean redStar;
     /** 实验室自定义模组牌：卡面用玩家上传的图，不进市场/仓库/图鉴 */
     public boolean custom;
+    /** 背景介绍（叙事说明，不参与玩法）：图鉴/市场详情里展示一行小字 */
+    public String lore;
+
+    public CardDef lore(String s) { this.lore = s; return this; }
 
     public CardDef(String id, String name, int stars, Skill[] skills) {
         this.id = id;

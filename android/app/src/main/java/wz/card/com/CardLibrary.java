@@ -652,7 +652,8 @@ public class CardLibrary {
             c("liuzhongzhanqi", "六中战旗", 5,
                 atk(3, "magic", "对所有人造成 3 魔法伤害并控 1 回合")
                     .setAllInclusive().setWithControl().setCtrlTurns(1),
-                func("出牌时二选一：回 3 血 / 伤害永久 +1").setChoiceHealDmg().setHeal(3).setPermDmgUp(1)),
+                func("出牌时二选一：回 3 血 / 伤害永久 +1").setChoiceHealDmg().setHeal(3).setPermDmgUp(1))
+                .lore("大概 2026 年 8 月，讷河一中将一半的教学楼让给了讷河六中，讷河六中改名为讷河一中初中部，讷河再无实验中学"),
             c("shengqidejingboyu", "生气的鲸博鱼", 4,
                 atk(3, "magic", "冲撞：造成 3 真伤").setTrueDmg().setColdBreak("冻死")),
             c("tieshixinqiu", "铁实心球", 5,
@@ -782,7 +783,7 @@ public class CardLibrary {
             c("chancheshua", "铲车刷子", 3,
                 func("刷掉对方全部手牌，对方接下来 2 回合不能补牌").setSweepAllHand().setBanRefillTurns(2)),
             c("shiyidemaozi", "屎一样的帽子", 2,
-                equip("physBlock1", "装备：防物理伤害，免疫极寒").setEquipPersist().setImmuneCold()),
+                equip("physBlock1", "装备：防 1 物理伤害（普通防御，抵消后消失），极寒保暖").setImmuneCold()),
             c("dongbeidalinzi", "东北大林子虎", 4,
                 func("召唤东北大林子虎参战：15 血、2 永久物防，只会攻击，打 8 物理并控 5 回合；被打死掉落城南老虎外加三张五星牌")
                     .setBeast("chengnanlaohu", 15, 2, 8, 5).setBeastBonus(5, 3)),

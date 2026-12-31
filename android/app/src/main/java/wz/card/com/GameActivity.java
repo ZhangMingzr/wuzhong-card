@@ -3089,6 +3089,73 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         fly.start();
     }
 
+    /** 舔包：死者手牌一张一张抛物线飞到凶手手上，凶手头上飘“舔到 N 张” */
+    @Override
+    public void lootCards(final Player from, final Player to, final java.util.List<CardDef> cards) {
+        if (!fxOn() || cards == null || cards.isEmpty()) return;
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try { playLoot(from, to, cards); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    private void playLoot(final Player from, final Player to, final java.util.List<CardDef> cards) {
+        if (fxLayer == null) return;
+        View sa = playerAnchor(from);
+        View ta = playerAnchor(to);
+        if (sa == null || ta == null) return;
+        int[] base = new int[2];
+        fxLayer.getLocationInWindow(base);
+        int[] sp = new int[2];
+        int[] tp = new int[2];
+        sa.getLocationInWindow(sp);
+        ta.getLocationInWindow(tp);
+        final float sx = sp[0] - base[0] + sa.getWidth() / 2f;
+        final float sy = sp[1] - base[1] + sa.getHeight() / 2f;
+        final float tx = tp[0] - base[0] + ta.getWidth() / 2f;
+        final float ty = tp[1] - base[1] + ta.getHeight() / 2f;
+        final int cw = dp(34), ch = dp(46);
+        int idx = 0;
+        for (final CardDef c : cards) {
+            if (c == null) continue;
+            final int k = idx++;
+            final ImageView iv = new ImageView(this);
+            loadCard(iv, c.id);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(cw, ch));
+            iv.setX(sx - cw / 2f);
+            iv.setY(sy - ch / 2f);
+            iv.setRotation(k % 2 == 0 ? -12f : 12f);
+            iv.setClickable(false);
+            fxLayer.addView(iv);
+            final long dur = 420 + k * 90L;
+            final float rise = dp(46);
+            android.animation.ValueAnimator fly = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            fly.setDuration(dur);
+            fly.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                    float t = (float) a.getAnimatedValue();
+                    float x = sx + (tx - sx) * t;
+                    // 抛物线：先上拱一段，再落到凶手手上
+                    float y = sy + (ty - sy) * t - rise * 4f * t * (1f - t);
+                    iv.setX(x - cw / 2f);
+                    iv.setY(y - ch / 2f);
+                    iv.setRotation(iv.getRotation() + (k % 2 == 0 ? 1.5f : -1.5f));
+                    if (t > 0.75f) iv.setAlpha(1f - (t - 0.75f) / 0.25f);
+                }
+            });
+            fly.addListener(new android.animation.AnimatorListenerAdapter() {
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (fxLayer != null) try { fxLayer.removeView(iv); } catch (Throwable ignored) {}
+                }
+            });
+            fly.start();
+        }
+        showFloatText(to, "舔到 " + cards.size() + " 张", 0xFFFFC64A, 1.15f);
+        try { sfx("dianwaimai_ok"); } catch (Throwable ignored) {}
+    }
+
     /** 糖纸落点炸开的碎纸：一片片翻着往下掉 */
     private void burstWrapperBits(float cx, float cy) {
         if (fxLayer == null) return;
@@ -4121,8 +4188,11 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         sv.setFillViewport(false);
         sv.setClipToPadding(false);
         sv.setVerticalScrollBarEnabled(false);
+        final android.content.res.Configuration cfg = getResources().getConfiguration();
+        // 窄屏横屏（小屏手机）退回单列：两列再分三按钮会被挤窄、按钮文字放不下
         final boolean twoCol = game.players.size() == 2
-                && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+                && cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                && cfg.screenWidthDp >= 520;
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(twoCol ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(10), dp(16), dp(8));
@@ -4333,7 +4403,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                     View right = new View(this);
                     line.addView(right, new LinearLayout.LayoutParams(0, dp(1), 1f));
                 } else {
-                    for (int j = count; j < 6; j++) {
+                    for (int j = count; j < 3; j++) {
                         View empty = new View(this);
                         line.addView(empty, new LinearLayout.LayoutParams(0, dp(1), 1f));
                     }
