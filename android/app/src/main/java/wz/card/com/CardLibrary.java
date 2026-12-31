@@ -773,7 +773,7 @@ public class CardLibrary {
             c("lanwangqiu", "篮王求", 2,
                 atk(1, "phys", "造成 1 真伤").setTrueDmg()),
             c("xuediao", "雪雕", 3,
-                equip("physBlock1", "装备：防物理伤害，被锹类牌攻击时会被铲走、防御失效").setEquipPersist()),
+                equip("physBlock2", "装备：+3 普通物理防御，被锹类牌攻击时会被铲走、防御失效").setPhysBlockVal(3)),
             c("shiyizhanqi", "屎一样的五中战旗", 2,
                 def("防 1 物理伤害").setBlock(1).setDefOnly("phys"),
                 atk(1, "magic", "造成 1 魔法伤害")),

@@ -931,6 +931,9 @@ public class GameEngine {
     /** 手里没攻击牌时，补 3 张攻击牌（牌堆没有就把弃牌堆洗回再找），返回补了几张 */
     private int refillAttacks(Player p) {
         int refilled = 0;
+        // 兵粮寸断 / 铲车刷子禁补 / 召唤生物：不走这条直接塞攻击牌的补牌路径（与 drawCards 同一道拦截）
+        if (p == null || p.dead || p.hp <= 0 || p.beast) return 0;
+        if (p.skipRefillTurn || p.noDrawTurns > 0) return 0;
         for (int k = 0; k < 3 && p.hand.size() < Game.HAND_LIMIT; k++) {
             int idx = pickAttackIndex(p, false);
             if (idx < 0) idx = pickAttackIndex(p, true);
@@ -5200,10 +5203,14 @@ public class GameEngine {
         final boolean wasShovel = pendingShovel;
         pendingWeapon = null;
         pendingShovel = false;
-        // 锹类攻击：雪雕被铲走，它提供的物理防御一并失效
+        // 锹类攻击：雪雕被铲走，它提供的普通物理防御一并失效
         if (wasShovel && target != null && hasEquipId(target, "xuediao")) {
+            CardDef xd = null;
+            for (CardDef e : target.equips) if (e != null && "xuediao".equals(e.id)) { xd = e; break; }
             removeEquip(target, "xuediao");
-            target.permPhysBlock = Math.max(0, target.permPhysBlock - 1);
+            if (xd != null) {
+                for (Skill sk : xd.skills) if ("equip".equals(sk.type)) { clearEquipBuff(target, sk); break; }
+            }
             host.log(target.name + "的【雪雕】被锹铲走了，防御失效！");
             host.render();
         }
@@ -6488,8 +6495,12 @@ public class GameEngine {
         if (skill.ctrlAoeCount > 0) {
             int turns = skill.ctrlTurns > 0 ? skill.ctrlTurns : 1;
             List<Player> os = new ArrayList<Player>();
+            String nmAoe = usedCard == null ? "控场" : usedCard.name;
             for (Player t : game.aliveOthers(self)) {
-                if (t.immuneControl || t.immuneCtrlLeft > 0 || t.immuneNegAll) continue;
+                if (t.immuneControl || t.immuneCtrlLeft > 0 || t.immuneNegAll) {
+                    host.log(t.name + "免疫控制，【" + nmAoe + "】控不住他");
+                    continue;
+                }
                 os.add(t);
             }
             java.util.Collections.shuffle(os, game.rng);
