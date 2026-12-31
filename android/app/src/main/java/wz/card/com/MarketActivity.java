@@ -1217,7 +1217,7 @@ public class MarketActivity extends Activity {
         tv.setTextColor(fg);
         tv.setGravity(Gravity.CENTER);
         tv.setBackground(roundBg(bg, 8, 0x66FFFFFF, 1));
-        tv.setElevation(dp(3));
+        UiKit.elevation(tv, dp(3));
         tv.setOnClickListener(click);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(38));

@@ -76,17 +76,19 @@ public class SplashActivity extends Activity {
         leaving = true;
         handler.removeCallbacks(leave);
         badge.animate().alpha(0f).scaleX(1.03f).scaleY(1.03f)
-                .setDuration(FADE_OUT)
-                .withEndAction(new Runnable() {
-                    @Override public void run() {
-                        // 本机还没有真账号 → 先走注册/登录引导；老用户直接进主菜单
-                        Class<?> next = AccountManager.needWelcome(SplashActivity.this)
-                                ? WelcomeActivity.class : MainActivity.class;
-                        startActivity(new Intent(SplashActivity.this, next));
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-                        finish();
-                    }
-                }).start();
+                .setDuration(FADE_OUT).start();
+        // withEndAction 是 API 16 才有的方法，4.0/4.0.3 调不到会闪退；
+        // 改用 postDelayed 延迟淡出时长后切屏，老系统也兼容。
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                // 本机还没有真账号 → 先走注册/登录引导；老用户直接进主菜单
+                Class<?> next = AccountManager.needWelcome(SplashActivity.this)
+                        ? WelcomeActivity.class : MainActivity.class;
+                startActivity(new Intent(SplashActivity.this, next));
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
+                finish();
+            }
+        }, FADE_OUT);
     }
 
     @Override

@@ -140,6 +140,8 @@ public class Player {
     public int beastAtk;              // 野兽每回合物理伤害
     public int beastCtrl;             // 野兽命中后控制回合数
     public String beastRewardId;       // 野兽被打死时，击杀者获得的牌 id
+    public int beastBonusStars;        // 野兽被打死额外掉落牌星级
+    public int beastBonusCount;        // 野兽被打死额外掉落张数
     public boolean peasant;           // 是否为农民军（大秦：唯一不受缺粮限制的单位）
     public boolean retreated;         // 匈奴已撤退（头像变灰）
     public boolean jin;

@@ -65,6 +65,15 @@ public final class UiKit {
         return (int) (v * c.getResources().getDisplayMetrics().scaledDensity + 0.5f);
     }
 
+    /**
+     * 阴影高度（elevation）：API 21 才引入。4.x 及更老系统上 View 上没有这个方法，
+     * 直接调会抛 NoSuchMethodError 闪退；这里按版本守卫，老系统静默忽略。
+     */
+    public static void elevation(View v, float px) {
+        if (v == null) return;
+        if (Build.VERSION.SDK_INT >= 21) v.setElevation(px);
+    }
+
     public static GradientDrawable round(int fill, int radiusDp, int strokeColor, int strokeDp, Context c) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);

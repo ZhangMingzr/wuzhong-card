@@ -134,7 +134,7 @@ public class UpdateNotice {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(round(a, 0xFF14171D, 16, 0x33FFFFFF, 1));
         card.setPadding(dp(a, 18), dp(a, 16), dp(a, 18), dp(a, 14));
-        card.setElevation(dp(a, 14));   // 透明底色上靠阴影托出层次
+        UiKit.elevation(card, dp(a, 14));   // 透明底色上靠阴影托出层次
 
         // ===== 顶部：标题 + 版本胶囊 + 关闭 =====
         LinearLayout head = new LinearLayout(a);

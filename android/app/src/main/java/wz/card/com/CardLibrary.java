@@ -784,8 +784,8 @@ public class CardLibrary {
             c("shiyidemaozi", "屎一样的帽子", 2,
                 equip("physBlock1", "装备：防物理伤害，免疫极寒").setEquipPersist().setImmuneCold()),
             c("dongbeidalinzi", "东北大林子虎", 4,
-                func("召唤东北大林子虎参战：15 血、2 永久物防，只会攻击，打 8 物理并控 5 回合")
-                    .setBeast("chengnanlaohu", 15, 2, 8, 5)),
+                func("召唤东北大林子虎参战：15 血、2 永久物防，只会攻击，打 8 物理并控 5 回合；被打死掉落城南老虎外加三张五星牌")
+                    .setBeast("chengnanlaohu", 15, 2, 8, 5).setBeastBonus(5, 3)),
             c("huoniaomian", "火鸟面", 2,
                 func("回 2 血").setHeal(2))
         };

@@ -999,7 +999,7 @@ public class LobbyActivity extends Activity implements NetManager.Listener, Peer
         g.setCornerRadius(dp(10));
         g.setStroke(dp(1), 0x3DFFFFFF);
         row.setBackground(g);
-        row.setElevation(dp(3));
+        UiKit.elevation(row, dp(3));
         row.setOnClickListener(click);
 
         FrameLayout plate = new FrameLayout(this);

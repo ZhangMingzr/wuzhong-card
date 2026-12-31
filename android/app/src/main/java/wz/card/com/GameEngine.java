@@ -1018,6 +1018,28 @@ public class GameEngine {
         host.log(p.name + "手牌补到" + p.hand.size() + "张");
     }
 
+    /** 随机抽 n 张指定星级的可用牌（剔除虚拟/专属/自定义/变卖物），复制成实体实例 */
+    private List<CardDef> randomBonusByStars(int stars, int n) {
+        List<CardDef> pool = new ArrayList<CardDef>();
+        for (CardDef c : CardLibrary.ALL) {
+            if (c == null || c.stars != stars) continue;
+            if (c.virtual || c.qinOnly || c.sgOnly || c.custom) continue;
+            boolean sellOnly = false;
+            for (Skill s : c.skills) {
+                if (s != null && (s.unplayable || s.noDeckNoMarket)) { sellOnly = true; break; }
+            }
+            if (sellOnly) continue;
+            pool.add(c);
+        }
+        java.util.Collections.shuffle(pool, game.rng);
+        List<CardDef> out = new ArrayList<CardDef>();
+        for (int i = 0; i < n && i < pool.size(); i++) {
+            CardDef c = pool.get(i);
+            out.add(new CardDef(c.id, c.name, c.stars, c.skills));
+        }
+        return out;
+    }
+
     /** 从牌堆挑一张可用攻击牌：selfOnly=false 优先全局没人有的 id，true 时只避开自己已有 */
     private int pickAttackIndex(Player p, boolean selfOnly) {
         List<Integer> pool = new ArrayList<Integer>();
@@ -5474,13 +5496,24 @@ public class GameEngine {
                 target.deathBy = source.name;
                 target.deathWeapon = weaponNow;
                 target.deathKind = "attack";
-                // #28 召唤生物被打死：击杀者获得奖励牌（城南老虎）
-                if (target.beast && target.beastRewardId != null && !source.dead && source.hp > 0) {
+                boolean killerAlive = !source.dead && source.hp > 0;
+                // #28 召唤生物被打死：击杀者获得既定奖励牌（城南老虎），外加额外掉落的五星牌
+                if (target.beast && target.beastRewardId != null && killerAlive) {
                     CardDef rp = CardLibrary.byId(target.beastRewardId);
                     if (rp != null) {
                         source.hand.add(new CardDef(rp.id, rp.name, rp.stars, rp.skills));
                         host.log(source.name + "打死了" + target.name + "，获得一只【" + rp.name + "】！");
                     }
+                    if (target.beastBonusCount > 0) {
+                        List<CardDef> bonus = randomBonusByStars(target.beastBonusStars, target.beastBonusCount);
+                        for (CardDef b : bonus) source.hand.add(b);
+                        if (!bonus.isEmpty()) host.log(target.name + " 掉落 " + bonus.size() + " 张五星牌，被 " + source.name + " 捡走！");
+                    }
+                } else if (!target.beast && killerAlive && !target.hand.isEmpty()) {
+                    // 舔包：凶手把死者全部手牌拿走（召唤生物没有手牌，不舔）
+                    int n = target.hand.size();
+                    for (int i = n - 1; i >= 0; i--) source.hand.add(target.hand.remove(i));
+                    host.log(source.name + " 打死 " + target.name + "，舔走全部手牌（" + n + " 张）！");
                 }
             } else {
                 target.deathBy = null;
@@ -7309,6 +7342,8 @@ public class GameEngine {
             beast.beastAtk = skill.beastAtk;
             beast.beastCtrl = skill.beastCtrl;
             beast.beastRewardId = skill.gainCardId;
+            beast.beastBonusStars = skill.beastBonusStars;
+            beast.beastBonusCount = skill.beastBonusCount;
             game.players.add(beast);
             host.log(self.name + "召唤出东北大林子虎！15 血、2 永久物防，不能出牌只会攻击，打 8 物理并控 5 回合");
             if (usedCard != null) game.addDiscard(usedCard);

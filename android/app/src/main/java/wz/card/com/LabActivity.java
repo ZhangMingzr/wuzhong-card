@@ -1591,7 +1591,7 @@ public class LabActivity extends Activity {
         v.setBackground(UiKit.round(bg, 11, 0x55A9C6E8, 1, this));
         v.setClickable(true);
         v.setFocusable(true);
-        v.setElevation(dp(1));
+        UiKit.elevation(v, dp(1));
         return v;
     }
 

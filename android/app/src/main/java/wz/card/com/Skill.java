@@ -385,6 +385,8 @@ public class Skill {
     public boolean sellRandom;
     public boolean beastSummon;    // #28 召唤生物标记
     public int beastHp; public int beastPhysBlock; public int beastAtk; public int beastCtrl;
+    public int beastBonusStars;    // 野兽被打死额外掉落的牌星级（0=不掉）
+    public int beastBonusCount;     // 额外掉落张数
     public boolean extraPlayBow;   // #14 机械弓：装备不消失，每回合多1张
     public boolean immuneCold;      // #27 免疫极寒
     public boolean softRuler;       // #12 软尺：累计受伤÷2加伤
@@ -440,6 +442,8 @@ public class Skill {
         this.beastSummon = true; this.gainCardId = id; this.beastHp = hp; this.beastPhysBlock = physBlock;
         this.beastAtk = atk; this.beastCtrl = ctrl; return this;
     }
+    /** 野兽被打死时，除既定奖励牌外，再随机掉 N 张指定星级的可用牌 */
+    public Skill setBeastBonus(int stars, int count) { this.beastBonusStars = stars; this.beastBonusCount = count; return this; }
     public Skill setExtraPlayBow() { this.extraPlayBow = true; return this; }
     public Skill setImmuneCold() { this.immuneCold = true; return this; }
     public Skill setSoftRuler() { this.softRuler = true; return this; }

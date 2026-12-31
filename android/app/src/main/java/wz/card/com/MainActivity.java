@@ -478,7 +478,7 @@ public class MainActivity extends Activity {
         sg.setCornerRadius(dp(10));
         sg.setStroke(dp(1), 0xCCFFCD96);
         start.setBackground(sg);
-        start.setElevation(dp(6));
+        UiKit.elevation(start, dp(6));
 
         LinearLayout srow = new LinearLayout(this);
         srow.setOrientation(LinearLayout.HORIZONTAL);
@@ -525,7 +525,7 @@ public class MainActivity extends Activity {
         hg.setColor(0xB00A0E17);
         hg.setStroke(dp(2), 0x88A9C6E8);
         help.setBackground(hg);
-        help.setElevation(dp(4));
+        UiKit.elevation(help, dp(4));
         UiKit.pressable(help, new View.OnClickListener() {
             public void onClick(View v) { showModeHelp(); }
         });
@@ -593,7 +593,7 @@ public class MainActivity extends Activity {
         pg.setCornerRadius(dp(18));
         pg.setStroke(dp(1), 0x55A9C6E8);
         panel.setBackground(pg);
-        panel.setElevation(dp(16));
+        UiKit.elevation(panel, dp(16));
         panel.setPadding(dp(22), dp(16), dp(22), dp(14));
 
         // 标题行：橙色小竖条 + 模式名 + 副标 + 关闭
@@ -866,7 +866,7 @@ public class MainActivity extends Activity {
         rowBg.addState(new int[]{},
                 UiKit.grad(0xFF2E3546, 0xFF0D0F15, 10, 0x3DFFFFFF, 1, this));
         row.setBackground(rowBg);
-        row.setElevation(dp(3));
+        UiKit.elevation(row, dp(3));
         final View.OnClickListener rowClick = click;
         UiKit.pressable(row, new View.OnClickListener() {
             public void onClick(View v) {
@@ -1149,7 +1149,7 @@ public class MainActivity extends Activity {
             iv.setScaleType(ImageView.ScaleType.FIT_XY);
             iv.setBackground(roundBg(0xFFFAF8F2, 4, 0, 0));
             iv.setPadding(dp(2), dp(2), dp(2), dp(2));
-            iv.setElevation(dp(8));
+            UiKit.elevation(iv, dp(8));
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(86), dp(130));
             lp.gravity = Gravity.CENTER;
             cardLayer.addView(iv, lp);
@@ -1161,31 +1161,16 @@ public class MainActivity extends Activity {
             iv.setAlpha(0f);
             iv.animate().alpha(1f).translationY(restY)
                     .setStartDelay(40 + i * 55L).setDuration(300).start();
-            iv.setElevation(dp(4 + i));
+            UiKit.elevation(iv, dp(4 + i));
         }
     }
 
     private static final String CRASH_PREFS = "wz_crash";
     private static boolean crashHookInstalled = false;
 
-    /** 兜住未捕获异常：把堆栈存起来，下次打开 APP 直接弹出来，方便定位闪退 */
+    /** 兜住未捕获异常：堆栈已在 Application 入口由 CrashReporter 落盘，这里只接展示 */
     private void installCrashLog() {
-        if (crashHookInstalled) return;
-        crashHookInstalled = true;
-        final Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
-            public void uncaughtException(Thread t, Throwable e) {
-                try {
-                    java.io.StringWriter sw = new java.io.StringWriter();
-                    java.io.PrintWriter pw = new java.io.PrintWriter(sw);
-                    e.printStackTrace(pw);
-                    pw.flush();
-                    getSharedPreferences(CRASH_PREFS, MODE_PRIVATE).edit()
-                            .putString("last", sw.toString()).commit();
-                } catch (Throwable ignored) {}
-                if (def != null) def.uncaughtException(t, e);
-            }
-        });
+        CrashReporter.install(this);
     }
 
     /** 左上角「活动」：新号注册福利，每个账号只能领一次 */
