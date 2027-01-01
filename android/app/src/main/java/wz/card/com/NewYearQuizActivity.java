@@ -12,7 +12,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -20,7 +19,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * 新年答题活动：2027 年起自动解锁。一轮 10 题，答对一题 +10000 五中币，
+ * 新年答题活动。一轮 10 题，答对一题 +10000 五中币，
  * 答错该题不计币、其余答对照算；抽题优先抽没答过的，保证历史上不重复，池耗尽再重刷。
  */
 public class NewYearQuizActivity extends Activity {
@@ -38,7 +37,6 @@ public class NewYearQuizActivity extends Activity {
     private TextView stemView;
     private LinearLayout optionsBox;
     private LinearLayout footBox;
-    private boolean locked;
 
     @Override
     protected void onResume() {
@@ -57,23 +55,9 @@ public class NewYearQuizActivity extends Activity {
         screen.addView(root, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        int year = Calendar.getInstance().get(Calendar.YEAR);
-        locked = year < 2027;
-
-        LinearLayout top = UiKit.topBar(this, "新年答题", "2027 年起开放 · 答对一题 +1 万五中币",
+        LinearLayout top = UiKit.topBar(this, "新年答题", "答对一题 +1 万五中币",
                 new Runnable() { public void run() { finish(); } });
         root.addView(top);
-
-        if (locked) {
-            TextView msg = UiKit.text(this, "活动将在 2027 年自动解锁，现在还不能答题哦。",
-                    14f, UiKit.DIM, false);
-            msg.setGravity(Gravity.CENTER);
-            msg.setPadding(0, UiKit.dp(this, 60), 0, 0);
-            root.addView(msg, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            setContentView(screen);
-            return;
-        }
 
         progressView = UiKit.title(this, "", 13f);
         stemView = UiKit.text(this, "", 16f, UiKit.TEXT, true);

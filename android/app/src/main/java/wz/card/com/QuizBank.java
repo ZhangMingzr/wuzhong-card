@@ -65,6 +65,19 @@ public final class QuizBank {
         List<String[]> facts = new ArrayList<String[]>();
         // 数组元素: [factId, 模板, 选项逗号分隔, 正确项]
 
+        String[] rsStems = {
+                "「%s」属于下列哪一种？",
+                "卡牌「%s」是不是红星牌？"
+        };
+        String[] rangedStems = {
+                "河流战争里，「%s」属于哪一类？",
+                "在河流战争中，「%s」能不能直接过河？"
+        };
+        String[] exclStems = {
+                "「%s」主要在哪个模式里出现？",
+                "卡牌「%s」的模式归属是？"
+        };
+
         for (CardDef c : CardLibrary.ALL) {
             if (c == null || c.name == null || c.virtual) continue;
             String starAns = c.stars + " 星";
@@ -74,6 +87,23 @@ public final class QuizBank {
             String t = typeLabel(firstType(c));
             String[] typeOpts = {"攻击牌", "防御牌", "控制牌", "功能牌", "装备牌"};
             facts.add(new String[]{"type:" + c.id, join2(typeStems), join(typeOpts), t});
+
+            if (c.redStar) {
+                String[] rsOpts = {"红星牌（市场可买）", "普通牌"};
+                facts.add(new String[]{"rs:" + c.id, join2(rsStems), join(rsOpts), "红星牌（市场可买）"});
+            }
+            if (CardLibrary.isRanged(c)) {
+                String[] rngOpts = {"远程攻击牌", "近战攻击牌"};
+                facts.add(new String[]{"ranged:" + c.id, join2(rangedStems), join(rngOpts), "远程攻击牌"});
+            }
+            if (c.qinOnly) {
+                String[] exclOpts = {"大秦模式专属牌", "三国模式专属牌", "通用牌"};
+                facts.add(new String[]{"excl:" + c.id, join2(exclStems), join(exclOpts), "大秦模式专属牌"});
+            }
+            if (c.sgOnly) {
+                String[] exclOpts = {"大秦模式专属牌", "三国模式专属牌", "通用牌"};
+                facts.add(new String[]{"excl:" + c.id, join2(exclStems), join(exclOpts), "三国模式专属牌"});
+            }
         }
 
         // 规则常识（答案均来自对局定稿口径，勿凭印象改）
@@ -111,14 +141,32 @@ public final class QuizBank {
                 new String[]{"不复活", "复活 1 次", "复活 3 次", "无限轮复活"}, "无限轮复活");
         addRule(facts, "rule:xiangyu", "秦军死后，农民军会变成谁？",
                 new String[]{"刘邦", "项羽", "韩信", "虞姬"}, "项羽");
-        addRule(facts, "rule:unlock", "新年答题活动在哪一年自动解锁？",
-                new String[]{"2026", "2027", "2028", "2030"}, "2027");
         addRule(facts, "rule:wrong", "答错一道题时，本轮奖励怎么算？",
                 new String[]{"整轮奖励清零", "这道题不计币，其余答对照算", "奖励翻倍", "倒扣五中币"}, "这道题不计币，其余答对照算");
         addRule(facts, "rule:modes", "游戏里一共多少种模式？",
                 new String[]{"8 种", "9 种", "10 种", "12 种"}, "10 种");
         addRule(facts, "rule:screw", "螺丝这类防御牌防御后会怎样？",
                 new String[]{"保留在手里", "用一次就弃掉", "变成攻击牌", "直接进仓库"}, "保留在手里");
+
+        // 玩法机制 / 奖励规则 / 阵营归属类
+        addRule(facts, "rule:loot", "把对方打死后，击杀者能从死者身上拿走什么？",
+                new String[]{"死者的全部手牌", "死者的全部装备", "手牌加装备都拿走", "弃牌堆里的牌"}, "死者的全部手牌");
+        addRule(facts, "rule:loot-cond", "哪种情况击杀者不会舔死者的手牌？",
+                new String[]{"死者是自杀、中毒、反伤或环境掉血等无明确凶手", "凶手明确且还活着", "死者是普通 AI", "死者还剩残血"}, "死者是自杀、中毒、反伤或环境掉血等无明确凶手");
+        addRule(facts, "rule:tiger-target", "东北大林子虎这种中立野兽会攻击谁？",
+                new String[]{"包括召唤者在内的所有人", "只打召唤者本人", "从不打召唤者", "只打对面 AI"}, "包括召唤者在内的所有人");
+        addRule(facts, "rule:redstar-price", "一颗红星牌在市场上卖多少五中币？",
+                new String[]{"100", "150", "200", "1500"}, "150");
+        addRule(facts, "rule:xiongnu-retreat", "大秦模式里匈奴出场后，撤退几个回合再满血回归？",
+                new String[]{"1", "3", "5", "10"}, "3");
+        addRule(facts, "rule:coexist", "正式版和测试版能不能装在同一台手机上？",
+                new String[]{"可以，包名不同可共存", "不能，会互相覆盖", "只能留一个", "正式版能盖测试版"}, "可以，包名不同可共存");
+        addRule(facts, "rule:summon-phys", "召唤生物 / 奖励牌的攻击属于什么性质？",
+                new String[]{"普通物理伤害，能被防御", "真实伤害，防不住", "穿透伤害", "魔法伤害"}, "普通物理伤害，能被防御");
+        addRule(facts, "rule:warm", "保暖装备在极寒模式里的作用是？",
+                new String[]{"抵御极寒冷害（保暖）", "增加攻击力", "每回合回血", "额外摸一张牌"}, "抵御极寒冷害（保暖）");
+        addRule(facts, "rule:hat-def", "屎一样的帽子给的物防属于哪一种？",
+                new String[]{"普通防御，抵消后消失", "永久物防，一直保留", "真实护盾", "魔法免疫"}, "普通防御，抵消后消失");
 
         // 变体数：保证池规模 ≥10000；题干按模板轮换，选项按种子洗牌
         int factsSize = facts.size();
@@ -141,7 +189,7 @@ public final class QuizBank {
                 it.id = factId + "#v" + v;
                 String tpl = templates[v % templates.length];
                 it.stem = tpl; // 规则题模板里直接写死题干；牌题模板带 %s
-                if (factId.startsWith("star:") || factId.startsWith("type:")) {
+                if (!factId.startsWith("rule:")) {
                     CardDef c = CardLibrary.byId(factId.substring(factId.indexOf(':') + 1));
                     if (c != null) it.stem = String.format(tpl, c.name);
                 }

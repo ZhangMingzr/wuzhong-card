@@ -29,7 +29,7 @@ android {
         normal {
             dimension "channel"
             applicationId "wz.card.com"
-            versionCode 66
+            versionCode 67
             versionName "2.1.9"
         }
         // 测试版：独立包名 + 独立版本号，新功能先在这里上，数据目录独立

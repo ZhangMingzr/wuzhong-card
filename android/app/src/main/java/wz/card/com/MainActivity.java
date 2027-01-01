@@ -23,7 +23,6 @@ import android.widget.Toast;
 
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 import java.io.FileOutputStream;
 
@@ -1416,7 +1415,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
         redeemPane.addView(redeemBtn, btnLp);
 
-        // ===== Pane 4：新年答题（2027 年自动解锁） =====
+        // ===== Pane 4：新年答题 =====
         final LinearLayout quizPane = new LinearLayout(this);
         quizPane.setOrientation(LinearLayout.VERTICAL);
         quizPane.setPadding(dp(8), dp(10), dp(8), dp(6));
@@ -1437,15 +1436,9 @@ public class MainActivity extends Activity {
         qDesc.setPadding(dp(6), dp(8), dp(6), dp(12));
         quizPane.addView(qDesc);
 
-        final boolean quizUnlocked = Calendar.getInstance().get(Calendar.YEAR) >= 2027;
-        final android.widget.TextView qBtn = UiKit.primary(this, quizUnlocked ? "开始答题" : "2027 解锁");
-        if (!quizUnlocked) qBtn.setAlpha(0.55f);
+        final android.widget.TextView qBtn = UiKit.primary(this, "开始答题");
         qBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (!quizUnlocked) {
-                    Toast.makeText(MainActivity.this, "活动 2027 年自动解锁", Toast.LENGTH_SHORT).show();
-                    return;
-                }
                 startActivity(new Intent(MainActivity.this, NewYearQuizActivity.class));
             }
         });
@@ -1465,7 +1458,7 @@ public class MainActivity extends Activity {
 
         final View[] panes = {right, soonPane, redeemPane, quizPane};
         final String[] catTitles = {"新号福利", "对局奖励", "激活码礼包", "新年答题"};
-        final String[] catSubs = {null, "打完一局 +1 次", null, "2027 开放"};
+        final String[] catSubs = {null, "打完一局 +1 次", null, "一轮 10 题"};
         final int[] cur = {0};
 
         final Runnable[] refreshCats = new Runnable[1];
