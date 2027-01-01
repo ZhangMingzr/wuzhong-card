@@ -12,10 +12,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 
 /**
@@ -103,20 +101,16 @@ public class NewYearQuizActivity extends Activity {
     }
 
     private void startRound() {
-        List<QuizBank.Item> all = QuizBank.all();
         Set<String> answered = loadAnswered();
-        List<QuizBank.Item> pool = new ArrayList<QuizBank.Item>();
-        for (QuizBank.Item it : all) if (!answered.contains(it.id)) pool.add(it);
+        List<QuizBank.Item> pool = QuizBank.drawRound(QuizBank.QUESTIONS_PER_ROUND, answered);
         if (pool.size() < QuizBank.QUESTIONS_PER_ROUND) {
             // 池耗尽：清空记录，允许重刷
             answered.clear();
-            pool = new ArrayList<QuizBank.Item>(all);
+            pool = QuizBank.drawRound(QuizBank.QUESTIONS_PER_ROUND, answered);
         }
-        Collections.shuffle(pool, new Random());
         round.clear();
         answeredThisRound.clear();
-        int n = Math.min(QuizBank.QUESTIONS_PER_ROUND, pool.size());
-        for (int i = 0; i < n; i++) round.add(pool.get(i));
+        round.addAll(pool);
         idx = 0;
         correct = 0;
         renderQuestion();

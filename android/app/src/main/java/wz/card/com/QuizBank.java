@@ -2,8 +2,11 @@ package wz.card.com;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * 新年答题活动题库。
@@ -69,8 +72,7 @@ public final class QuizBank {
     }
 
     /** 生成正确值 + 邻近数值干扰项（1..12），返回纯数字选项数组 */
-    private static String[] numOpts(int v) {
-        java.util.LinkedHashSet<Integer> set = new java.util.LinkedHashSet<Integer>();
+    private static String[] numOpts(int v) {        java.util.LinkedHashSet<Integer> set = new java.util.LinkedHashSet<Integer>();
         set.add(v);
         int[] offs = {-1, 1, -2, 2, -3, 3};
         for (int o : offs) {
@@ -81,6 +83,24 @@ public final class QuizBank {
         for (int x = 1; set.size() < 4; x++) set.add(x);
         List<String> r = new ArrayList<String>();
         for (int x : set) r.add(String.valueOf(x));
+        return r.toArray(new String[0]);
+    }
+
+    /** 正确牌名 + 其他牌名干扰项，返回 4 个选项 */
+    private static String[] otherCardNames(String excludeId, String correctName, Random rnd) {
+        List<String> names = new ArrayList<String>();
+        for (CardDef x : CardLibrary.ALL) {
+            if (x == null || x.virtual || x.id.equals(excludeId)) continue;
+            if (!names.contains(x.name)) names.add(x.name);
+        }
+        java.util.Collections.shuffle(names, rnd);
+        List<String> r = new ArrayList<String>();
+        r.add(correctName);
+        for (String n : names) {
+            if (r.size() >= 4) break;
+            if (!n.equals(correctName)) r.add(n);
+        }
+        while (r.size() < 4) r.add("其他牌");
         return r.toArray(new String[0]);
     }
 
@@ -134,6 +154,14 @@ public final class QuizBank {
         String[] tdmgStems = {
                 "「%s」的攻击能不能被普通防御挡住？",
                 "下面关于「%s」伤害的说法，哪个对？"
+        };
+        String[] gainStems = {
+                "打出「%s」后会获得哪张牌？",
+                "「%s」打完之后补到手里的是哪张？"
+        };
+        String[] aoeStems = {
+                "「%s」的效果影响范围是？",
+                "「%s」是只打一个人，还是打所有人？"
         };
 
         for (CardDef c : CardLibrary.ALL) {
@@ -190,6 +218,25 @@ public final class QuizBank {
                 facts.add(new String[]{"tdmg:" + c.id, join2(tdmgStems),
                         join(new String[]{"不能，是真伤，普通防御无效", "能，可以被普通防御抵消"}), "不能，是真伤，普通防御无效"});
             }
+
+            // 获得哪张牌：打出后 gainCardId 指定的牌
+            for (Skill s : c.skills) {
+                if (s == null || s.gainCardId == null || s.gainCardId.isEmpty()) continue;
+                CardDef g = CardLibrary.byId(s.gainCardId);
+                if (g == null) continue;
+                String[] gainOpts = otherCardNames(c.id, g.name, new Random(c.id.hashCode() * 131L));
+                facts.add(new String[]{"gain:" + c.id, join2(gainStems), join(gainOpts), g.name});
+                break;
+            }
+
+            // 单体还是全体
+            boolean aoe = false;
+            for (Skill s : c.skills) {
+                if (s != null && (s.allOthers || s.allInclusive || s.ctrlAllOthers)) { aoe = true; break; }
+            }
+            facts.add(new String[]{"aoe:" + c.id, join2(aoeStems),
+                    join(new String[]{"影响全体（多人）", "只影响单体目标"}),
+                    aoe ? "影响全体（多人）" : "只影响单体目标"});
         }
 
         // 规则常识（答案均来自对局定稿口径，勿凭印象改）
@@ -302,6 +349,45 @@ public final class QuizBank {
 
         cache = out;
         return cache;
+    }
+
+    /**
+     * 按题型分组、轮转均衡抽题：一轮里规则/数值/辨析/给牌/范围等非分类题优先，
+     * 纯归属识别（牌类/稀有度/模式/远近程）排在后面补，避免一整轮全是分类题。
+     */
+    public static List<Item> drawRound(int n, Set<String> answered) {
+        List<Item> all = all();
+        Map<String, List<Item>> buckets = new LinkedHashMap<String, List<Item>>();
+        for (Item it : all) {
+            if (answered != null && answered.contains(it.id)) continue;
+            int colon = it.id.indexOf(':');
+            String p = colon > 0 ? it.id.substring(0, colon) : "other";
+            List<Item> b = buckets.get(p);
+            if (b == null) { b = new ArrayList<Item>(); buckets.put(p, b); }
+            b.add(it);
+        }
+        // 优先级：先出规则/数值/辨析/给牌/范围/属性，纯归属识别最后补
+        String[] order = {"rule", "dmgval", "healval", "drawval", "ctrlturn",
+                "tdmg", "gain", "aoe", "ele", "type", "rs", "excl", "ranged"};
+        List<Item> round = new ArrayList<Item>();
+        Random rnd = new Random();
+        boolean any = true;
+        while (round.size() < n && any) {
+            any = false;
+            for (String p : order) {
+                List<Item> b = buckets.get(p);
+                if (b == null || b.isEmpty()) continue;
+                if (round.size() >= n) break;
+                round.add(b.remove(rnd.nextInt(b.size())));
+                any = true;
+            }
+        }
+        // 兜底：order 里没列到的桶补齐
+        for (List<Item> b : buckets.values()) {
+            while (round.size() < n && !b.isEmpty()) round.add(b.remove(rnd.nextInt(b.size())));
+        }
+        Collections.shuffle(round, rnd);
+        return round;
     }
 
     private static void addRule(List<String[]> facts, String id, String stem,

@@ -29,8 +29,26 @@ public class QuizBankTest {
         if (it.id.startsWith("rule:")) rule++; else card++;
         }
         System.out.println("题库总数=" + all.size() + " 规则题=" + rule + " 牌题=" + card + " 前缀=" + byPrefix);
+        // 抽 3 轮看题型是否混合
+        for (int k = 0; k < 3; k++) {
+            List<QuizBank.Item> r = QuizBank.drawRound(10, new java.util.HashSet<String>());
+            StringBuilder sb = new StringBuilder();
+            for (QuizBank.Item it : r) {
+                String p = it.id.substring(0, it.id.indexOf(':'));
+                sb.append(p).append(',');
+            }
+            System.out.println("第" + k + "轮题型: " + sb);
+        }
+        for (QuizBank.Item it : all) {
+            if (it.id.startsWith("gain:")) { System.out.println("GAIN 样例: " + it.stem + " | 正确=" + it.options[it.answer]); break; }
+        }
+        for (QuizBank.Item it : all) {
+            if (it.id.startsWith("aoe:")) { System.out.println("AOE 样例: " + it.stem + " | 正确=" + it.options[it.answer]); break; }
+        }
         assertTrue("规则题与牌题都要有", rule > 0 && card > 0);
         assertTrue("星级题必须已移除", !byPrefix.containsKey("star"));
         assertTrue("要有攻击属性题", byPrefix.containsKey("ele"));
+        assertTrue("要有给牌题", byPrefix.containsKey("gain"));
+        assertTrue("要有范围题", byPrefix.containsKey("aoe"));
     }
 }
