@@ -461,7 +461,7 @@ public class CardLibrary {
             c("chizisuipian", "尺子碎片", 3,
                 equip("reflectOnce", "装备：反弹一次受到的伤害后碎裂消失")),
             c("baoqidelang", "暴起的狼", 5,
-                def("只在对方伤害≥3时可被动出：直接劈死来源（无视防御，一击必死），自己不挡这次伤害").setWolfExecute()),
+                def("只在对方伤害≥3时可被动出：直接劈死来源（无视防御，一击必死），自己不挡这次伤害；极寒模式里狼会被冻死，劈不出来，自己还得忍受这次伤害").setWolfExecute()),
             c("xiaoshouban", "小手板", 3,
                 atk(1, "phys", "烧手不烧心：造成1物理伤害+2魔法伤害，并控1回合")
                         .setWithControl().setExtraHit(2, "magic")),
@@ -695,7 +695,7 @@ public class CardLibrary {
                 atk(6, "phys", "对所有人造成 6 物理伤害，随机炸死两个人（含自己）")
                     .setAllInclusive().setRandomKillCount(2)),
             c("shouji", "手机", 5,
-                func("点外卖：自选一张牌，3 回合后送达").setBuyDelayed(3).setColdBreak("冻关机")),
+                func("点外卖：自选一张牌，3 回合后送达；极寒模式里会冻关机，点不了外卖").setBuyDelayed(3).setColdBreak("冻关机")),
             c("fangzhajinyuapp", "防诈金鱼 APP", 3,
                 equip("immune_neg", "整局免除自己身上所有负面效果").setImmuneAllNeg().setEquipPersist()),
             c("wawayu", "娃娃鱼", 0,
@@ -727,7 +727,7 @@ public class CardLibrary {
             c("jiangtaixin", "讲台（新）", 4,
                 func("摸 4 张牌").setDraw(4)),
             c("kongxifangshuye", "空的西方树叶", 3,
-                atk(3, "magic", "呲水：造成 3 魔法伤害")),
+                atk(2, "magic", "冬天结冰呲出黏黏的水：造成 2 魔法伤害并控一回合").setWithControl()),
             c("xifangshuye", "西方树叶", 4,
                 func("回血 2 血，获得一个空瓶").setHeal(2).setGainCard("kongxifangshuye", 1),
                 atk(2, "phys", "扔出空瓶：造成 2 物理伤害")),

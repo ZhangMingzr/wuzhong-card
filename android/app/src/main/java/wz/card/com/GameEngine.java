@@ -5015,6 +5015,15 @@ public class GameEngine {
         }
         // 暴起的狼：手动放出直接劈死来源（真伤，无视防御），但这次攻击的伤害照常落到自己身上
         if (defSkill.wolfExecute) {
+            if (game.mode == 1) {
+                // 极寒模式：狼被冻死，劈不出来；牌弃掉，这次伤害照常落到自己身上，等于白打
+                host.log(defender.name + "的暴起的狼在极寒里被冻死了，劈不出来！");
+                game.addDiscard(defCard);
+                applyDamage(defender, attacker, dmg, ele, false, new Callback() { public void done() {
+                    host.post(wrap(cb), 500);
+                }});
+                return;
+            }
             host.log(defender.name + "放出暴起的狼，直接劈死" + attacker.name + "！");
             game.addDiscard(defCard);
             wolfExecuteKill(attacker, defender);
@@ -5345,7 +5354,8 @@ public class GameEngine {
         }
 
         // 暴起的狼（被动防御牌，留在手牌）：受到大于3点伤害时直接劈死来源（真伤，无视防御，一击必死）
-        if (hasHandId(target, "baoqidelang") && source != null && source != target && rawDmg > 3
+        // 极寒模式：狼被冻死，劈不出来，反咬失效
+        if (game.mode != 1 && hasHandId(target, "baoqidelang") && source != null && source != target && rawDmg > 3
                 && dmgRedirectDepth < 3) {
             host.log(target.name + "的暴起的狼被激怒，直接劈死" + source.name + "！");
             wolfExecuteKill(source, target);
