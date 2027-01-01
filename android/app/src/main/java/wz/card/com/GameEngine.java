@@ -156,6 +156,7 @@ public class GameEngine {
     public boolean pendingControl;     // 当前等待的是控制类
     public Player pendingAttacker;
     public Skill pendingSkill;
+    public List<Player> pendingFuncTargets; // 多选控制牌（木桌子等）已选目标，允许重复选同一人
 
     public interface Callback { void done(); }
 
@@ -2273,6 +2274,12 @@ public class GameEngine {
             applyEquip(me, card, skill);
             host.post(new Runnable() { public void run() { afterPlay(me); } }, 800);
         } else if ("func".equals(skill.type)) {
+            // 木桌子等多选控制牌：由玩家自己挑目标，可以重复选同一个人（控同一人等于叠更多回合）
+            if (skill.ctrlAoeCount > 0) {
+                pendingFuncTargets = new ArrayList<Player>();
+                pickCtrlTargets(pendingFuncTargets, skill.ctrlAoeCount, card, skill, me);
+                return;
+            }
             // 洞其中的屠：被控之前先把「挣脱后打谁」定下来，别随机
             if (isTuzhuCard(card)) {
                 final List<Player> others = game.aliveOthers(me);
@@ -2314,18 +2321,7 @@ public class GameEngine {
                          final Skill skill, final Player me) {
         host.pickTarget(new TargetCallback() {
             public void picked(Player target) {
-                if (targets.contains(target)) {
-                    // 场上还有没被选过的人，才要求换一个；只剩一个人能打时就同一个人再挨一下，别把界面卡死
-                    boolean hasFresh = false;
-                    for (Player v : validTargetsFor(me)) {
-                        if (!targets.contains(v)) { hasFresh = true; break; }
-                    }
-                    if (hasFresh) {
-                        host.log("这个人已经选过了，分裂要打不同的两个人");
-                        pickAoe(targets, need, card, skill, me);
-                        return;
-                    }
-                }
+                // 分裂打两个人允许选同一个人（两记都砸在他身上）
                 targets.add(target);
                 if (targets.size() < need) {
                     pickAoe(targets, need, card, skill, me);
@@ -2336,6 +2332,27 @@ public class GameEngine {
             }
             public void canceled() {
                 me.hand.add(card); pendingCard = null;
+                game.busy = false; host.clearBattle(); host.render();
+                host.log("取消了出牌，牌退回手牌");
+            }
+        });
+    }
+
+    /** 木桌子等多选控制牌：依次挑 N 个目标，允许重复选同一个人；挑完进 resolveFunc 结算 */
+    private void pickCtrlTargets(final List<Player> targets, final int need, final CardDef card,
+                                 final Skill skill, final Player me) {
+        host.pickTarget(new TargetCallback() {
+            public void picked(Player target) {
+                targets.add(target);
+                if (targets.size() < need) {
+                    pickCtrlTargets(targets, need, card, skill, me);
+                } else {
+                    pendingCard = null;
+                    resolveFunc(me, skill, card, new Callback() { public void done() { afterPlay(me); } });
+                }
+            }
+            public void canceled() {
+                me.hand.add(card); pendingCard = null; pendingFuncTargets = null;
                 game.busy = false; host.clearBattle(); host.render();
                 host.log("取消了出牌，牌退回手牌");
             }
@@ -6557,24 +6574,36 @@ public class GameEngine {
         // #8 木桌子：控 N 个活人一回合
         if (skill.ctrlAoeCount > 0) {
             int turns = skill.ctrlTurns > 0 ? skill.ctrlTurns : 1;
-            List<Player> os = new ArrayList<Player>();
             String nmAoe = usedCard == null ? "控场" : usedCard.name;
-            for (Player t : game.aliveOthers(self)) {
+            List<Player> targets = new ArrayList<Player>();
+            if (pendingFuncTargets != null && !pendingFuncTargets.isEmpty()) {
+                // 玩家已选目标（允许重复选同一人）
+                targets.addAll(pendingFuncTargets);
+            } else {
+                // AI / 兜底：随机挑未免疫控制的活人
+                List<Player> os = new ArrayList<Player>();
+                for (Player t : game.aliveOthers(self)) {
+                    if (t.immuneControl || t.immuneCtrlLeft > 0 || t.immuneNegAll) {
+                        host.log(t.name + "免疫控制，【" + nmAoe + "】控不住他");
+                        continue;
+                    }
+                    os.add(t);
+                }
+                java.util.Collections.shuffle(os, game.rng);
+                for (int i = 0; i < Math.min(skill.ctrlAoeCount, os.size()); i++) targets.add(os.get(i));
+            }
+            for (Player t : targets) {
+                if (t == null || t.dead || t.hp <= 0) continue;
                 if (t.immuneControl || t.immuneCtrlLeft > 0 || t.immuneNegAll) {
                     host.log(t.name + "免疫控制，【" + nmAoe + "】控不住他");
                     continue;
                 }
-                os.add(t);
-            }
-            java.util.Collections.shuffle(os, game.rng);
-            int n = Math.min(skill.ctrlAoeCount, os.size());
-            for (int i = 0; i < n; i++) {
-                Player t = os.get(i);
                 t.controlled = true; t.coldControl = false; t.controlSkipped = false;
                 t.ctrlStacks = Math.max(t.ctrlStacks + turns, turns);
                 host.log(self.name + "用木桌子压住" + t.name + "，被控" + turns + "回合不能出牌");
                 if (t.isRemote) sendControlTo(t, turns, false);
             }
+ pendingFuncTargets = null;
             if (usedCard != null) game.addDiscard(usedCard);
             cb.done(); return;
         }

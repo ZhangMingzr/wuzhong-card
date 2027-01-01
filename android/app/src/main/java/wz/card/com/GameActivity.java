@@ -1212,6 +1212,12 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                 if (p == me) barColor = 0xFF3498DB;
                 else if (allied && (engine == null || engine.sgAllyLock())) barColor = 0xFF27AE60;
                 else barColor = 0xFFE94560;
+            } else if (game.mode == 6) {
+                // 河流战争：自己蓝，同岛（队友）绿，跨岛红
+                boolean mate = p != me && me != null && me.riverMates != null && me.riverMates.contains(p);
+                if (p == me) barColor = 0xFF3498DB;
+                else if (mate) barColor = 0xFF27AE60;
+                else barColor = 0xFFE94560;
             } else {
                 barColor = 0xFFE94560;
             }
@@ -3153,7 +3159,6 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             fly.start();
         }
         showFloatText(to, "舔到 " + cards.size() + " 张", 0xFFFFC64A, 1.15f);
-        try { sfx("dianwaimai_ok"); } catch (Throwable ignored) {}
     }
 
     /** 糖纸落点炸开的碎纸：一片片翻着往下掉 */
