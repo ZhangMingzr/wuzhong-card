@@ -43,25 +43,18 @@ public class MarketActivity extends Activity {
     /** 市场不可购买（雪球/雪块/冰溜子是极寒专属） */
     private static final String[] MARKET_HIDDEN = { "xueqiu", "xuekuai", "bingliuzi", "jiangzhuang", "tuankan", "xiwobaiban" };
 
-    /** 上上批（清洁系列 6 张）：和本批一样保留置顶与「新上架」角标，撤批由用户说了算 */
+    /** 旧批已撤：不再保留置顶与「新上架」角标，退回普通位置 */
     private static final String[] PREV_IDS = {
-        "xieshuazi", "mabu", "shiyiyangdemabu", "shuipen", "matong", "yizi"
     };
 
-    /** 本批新增的牌：市场里排在最前面，并在牌图右上角挂「新」角标；上一批旧牌不再挂角标 */
+    /** 本批新增的牌（2026-12-31 手写稿 29 张，吸卧白板不进市场）：市场里排在最前面，挂「新」角标；上一批旧牌不再挂角标 */
     private static final String[] NEW_IDS = {
-        // 2026-12-16 新批 53 张（手绘稿「新牌 2026-12-14」）：顶替上一批占据市场置顶位；
-        // 「一车荆禹博」重复稿作废不录，冻硬的奶茶是虚拟牌不进市场
-        "qingtongjue", "quqibaobaolong2", "xianka", "xueshenghui", "simujieding",
-        "guangbokongzhiqi", "shiyiyangdeshanzi", "mingzigaizhang", "shubao", "xiaojingyushuaipao",
-        "luntai", "xiaochao", "zhuangxuedemiantao", "diaogouchi", "zhengguan", "bandeng",
-        "miehuoqi", "qixiaoxiaoqi", "shiyiyangdecilei", "jingyinerjipro", "xianglongzhapian",
-        "paizhuozi", "sibangxiechoushui", "men", "jiaodai", "shanzipro", "liuzhongzhanqi",
-        "shengqidejingboyu", "tieshixinqiu", "tianruidemaozi", "xiangpao", "chengnanlaohu",
-        "huangjinzhujieshe", "chaojizhifeiji", "zhifeiji", "fenkeng", "mixuebingbingnaicha",
-        "tangzhi", "luzhang", "zuhefangbaodun", "shiyiyangdepaocaoyinyue", "chaojimianshoutao",
-        "cileipro", "shouji", "fangzhajinyuapp", "wawayu", "meidianzhongbiao", "wawayu2",
-        "tuolaji", "qiche", "chaojixiaosuda", "diansanlun", "sanzhuangxiaosuda"
+        "jiangtaijiu", "jiangtaixin", "kongxifangshuye", "xifangshuye", "zhayoudibi",
+        "ganmaoling666", "muzhuozi", "baiban", "lvbi", "wunianzhongkao",
+        "ruanchixin", "chaochanggangchi", "jixiegong", "diaochichi", "renminbi",
+        "wuzhongbi", "qingjiatiao", "manghe", "miqimiaomiaowu", "wannengsuo",
+        "lanwangqiu", "xuediao", "shiyizhanqi", "daxiaohui", "chancheshua",
+        "shiyidemaozi", "dongbeidalinzi", "huoniaomian"
     };
 
     private static final String[] CAT_NAMES = { "全部", "攻击", "防御", "功能", "新上架", "MOD" };
