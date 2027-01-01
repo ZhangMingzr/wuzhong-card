@@ -9,7 +9,7 @@ import java.util.Random;
  * 新年答题活动题库。
  *
  * 原子事实来自两处：
- *  1) CardLibrary.ALL 里每张牌的星级、牌类（直接读源码，保证答案和游戏一致）；
+ *  1) CardLibrary.ALL 里每张牌的牌类、稀有度、攻击属性、模式归属（直接读源码，保证答案和游戏一致）；
  *  2) 已在对局里定稿的规则常识。
  *
  * 每个原子事实按「题干措辞变体 × 选项顺序变体」展开成多条互不相同的题，
@@ -45,16 +45,18 @@ public final class QuizBank {
         return "func";
     }
 
+    /** 取第一张攻击技能的伤害属性 phys/magic；无攻击技能返回 null */
+    private static String attackEle(CardDef c) {
+        if (c.skills == null) return null;
+        for (Skill s : c.skills) if ("attack".equals(s.type)) return s.ele;
+        return null;
+    }
+
     public static synchronized List<Item> all() {
         if (cache != null) return cache;
         List<Item> out = new ArrayList<Item>();
 
         // 题干措辞模板：同一事实换说法也算一条新题
-        String[] starStems = {
-                "【%s】这张牌是几星？",
-                "卡牌「%s」的星级是多少？",
-                "「%s」在牌库里属于几星牌？"
-        };
         String[] typeStems = {
                 "【%s】属于哪一类？",
                 "「%s」的牌类是什么？",
@@ -77,12 +79,13 @@ public final class QuizBank {
                 "「%s」主要在哪个模式里出现？",
                 "卡牌「%s」的模式归属是？"
         };
+        String[] eleStems = {
+                "「%s」的攻击是什么伤害属性？",
+                "卡牌「%s」造成的是哪一类伤害？"
+        };
 
         for (CardDef c : CardLibrary.ALL) {
             if (c == null || c.name == null || c.virtual) continue;
-            String starAns = c.stars + " 星";
-            String[] starOpts = {"1 星", "2 星", "3 星", "4 星", "5 星"};
-            facts.add(new String[]{"star:" + c.id, join2(starStems), join(starOpts), starAns});
 
             String t = typeLabel(firstType(c));
             String[] typeOpts = {"攻击牌", "防御牌", "控制牌", "功能牌", "装备牌"};
@@ -91,6 +94,11 @@ public final class QuizBank {
             if (c.redStar) {
                 String[] rsOpts = {"红星牌（市场可买）", "普通牌"};
                 facts.add(new String[]{"rs:" + c.id, join2(rsStems), join(rsOpts), "红星牌（市场可买）"});
+            }
+            String ele = attackEle(c);
+            if (ele != null) {
+                String eleAns = "magic".equals(ele) ? "魔法伤害" : "物理伤害";
+                facts.add(new String[]{"ele:" + c.id, join2(eleStems), join(new String[]{"物理伤害", "魔法伤害"}), eleAns});
             }
             if (CardLibrary.isRanged(c)) {
                 String[] rngOpts = {"远程攻击牌", "近战攻击牌"};
@@ -167,6 +175,12 @@ public final class QuizBank {
                 new String[]{"抵御极寒冷害（保暖）", "增加攻击力", "每回合回血", "额外摸一张牌"}, "抵御极寒冷害（保暖）");
         addRule(facts, "rule:hat-def", "屎一样的帽子给的物防属于哪一种？",
                 new String[]{"普通防御，抵消后消失", "永久物防，一直保留", "真实护盾", "魔法免疫"}, "普通防御，抵消后消失");
+        addRule(facts, "rule:chu-han-def", "大秦楚汉局里，秦军死后存活的玩家一方转为？",
+                new String[]{"防守方（永久防+2、无加伤）", "进攻方（伤害+3）", "直接复活满血", "变成项羽"}, "防守方（永久防+2、无加伤）");
+        addRule(facts, "rule:snow-carve", "雪雕给的防御属于哪一种？",
+                new String[]{"普通物理防御，可被锹类牌铲走", "永久防御，一直保留", "魔法护盾", "真实伤害"}, "普通物理防御，可被锹类牌铲走");
+        addRule(facts, "rule:summon-loot", "打死老虎这类召唤生物，能不能舔到它的手牌？",
+                new String[]{"不能，召唤生物不掉手牌", "能，拿走全部手牌", "能，只拿一张", "看概率舔到"}, "不能，召唤生物不掉手牌");
 
         // 变体数：保证池规模 ≥10000；题干按模板轮换，选项按种子洗牌
         int factsSize = facts.size();
