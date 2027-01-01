@@ -326,8 +326,8 @@ public class CodexActivity extends Activity {
             panel.addView(tip);
         } else {
             for (Skill s : d.skills) {
-                // 擦桌子为大会议室专属技能，其他界面不显示
-                if (s.wipeTable > 0) continue;
+                // 模式专属技能（会议室擦桌、极寒追加等）在普通浏览里不显示
+                if (s.wipeTable > 0 || s.coldOnly) continue;
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
 

@@ -1261,7 +1261,7 @@ public class MarketActivity extends Activity {
     private String effectText(CardDef d) {
         StringBuilder sb = new StringBuilder();
         for (Skill s : d.skills) {
-            if (s.wipeTable > 0) continue; // 擦桌子为大会议室专属，其他界面不显示
+            if (s.wipeTable > 0 || s.coldOnly) continue; // 模式专属技能（会议室擦桌、极寒追加）不在普通浏览显示
             if (s.text == null || s.text.trim().isEmpty()) continue;
             if (sb.length() > 0) sb.append("\n");
             sb.append("· ").append(s.text.trim());

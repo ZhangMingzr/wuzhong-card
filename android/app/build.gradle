@@ -29,14 +29,14 @@ android {
         normal {
             dimension "channel"
             applicationId "wz.card.com"
-            versionCode 73
+            versionCode 74
             versionName "2.2.2"
         }
         // 测试版：独立包名 + 独立版本号，新功能先在这里上，数据目录独立
         beta {
             dimension "channel"
             applicationId "wz.card.beta"
-            versionCode 1398
+            versionCode 1399
             versionName "2.3.179-beta"
         }
     }

@@ -1489,7 +1489,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             engine.doPlayerPlay(idx, 0);
             return;
         }
-        for (Skill s : card.skills) if (!"def".equals(s.type) && GameEngine.skillUsable(me, s) && !engine.snowEquipBlockedSkill(s) && !engine.wipeBlockedSkill(me, s)) skills.add(s);
+        for (Skill s : card.skills) if (!"def".equals(s.type) && GameEngine.skillUsable(me, s) && !engine.snowEquipBlockedSkill(s) && !engine.wipeBlockedSkill(me, s) && !(s.coldOnly && game.mode != 1)) skills.add(s);
         // 纯防御牌 / 条件没满足：主动点不动
         if (skills.isEmpty()) {
             toast(onlyClearControl(card) ? "冰吨吨的化解控制只能在你被控时动出来" : "防御牌只能在被打时出");
@@ -1530,7 +1530,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             for (int k = 0; k < card.skills.length; k++) {
                 Skill sk = card.skills[k];
                 if ("def".equals(sk.type) || "equip".equals(sk.type)) continue;
-                if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)) continue;
+                if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)
+                        || engine.wipeBlockedSkill(me, sk) || (sk.coldOnly && game.mode != 1)) continue;
                 optTexts.add(sk.text);
                 optSi.add(k);
             }
@@ -1551,7 +1552,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             for (int k = 0; k < card.skills.length; k++) {
                 Skill sk = card.skills[k];
                 if ("def".equals(sk.type) || "equip".equals(sk.type)) continue;
-                if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)) continue;
+                if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)
+                        || engine.wipeBlockedSkill(me, sk) || (sk.coldOnly && game.mode != 1)) continue;
                 optTexts.add(sk.text);
                 optSi.add(k);
             }

@@ -727,7 +727,7 @@ public class CardLibrary {
             c("jiangtaixin", "讲台（新）", 4,
                 func("摸 4 张牌").setDraw(4)),
             c("kongxifangshuye", "空的西方树叶", 3,
-                atk(2, "magic", "冬天结冰呲出黏黏的水：造成 2 魔法伤害并控一回合").setWithControl()),
+                atk(2, "magic", "冬天结冰呲出黏黏的水：仅极寒造成 2 魔法并控一回合，其他模式只有 2 魔法").setWithControl().setCtrlOnlyCold()),
             c("xifangshuye", "西方树叶", 4,
                 func("回血 2 血，获得一个空瓶").setHeal(2).setGainCard("kongxifangshuye", 1),
                 atk(2, "phys", "扔出空瓶：造成 2 物理伤害")),

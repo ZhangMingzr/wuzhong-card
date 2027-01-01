@@ -23,6 +23,7 @@ public class Skill {
     public boolean destroyHand;  // 打碎对方一张手牌
     public boolean virus;        // 新冠感染
     public boolean withControl;  // 命中后附带控制
+    public boolean ctrlOnlyCold;  // 附带控制仅在极寒模式生效，其他模式不带控制
     public boolean control;      // 命中后控制
     public boolean steal;        // 命中后偷牌
     public boolean passiveDodge; // 被动闪避
@@ -164,6 +165,7 @@ public class Skill {
     public Skill setTrueDmg() { this.trueDmg = true; this.destroyHand = true; return this; }
     public Skill setVirus() { this.virus = true; return this; }
     public Skill setWithControl() { this.withControl = true; return this; }
+    public Skill setCtrlOnlyCold() { this.ctrlOnlyCold = true; return this; }
     public Skill setHitControlSteal() { this.control = true; this.steal = true; return this; }
     public Skill setSteal() { this.steal = true; return this; }
     public Skill setDestroyHand() { this.destroyHand = true; return this; }

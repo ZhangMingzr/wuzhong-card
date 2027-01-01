@@ -37,6 +37,8 @@ public class GameEngine {
     private boolean pendingShovel;
     /** 一包卫生纸：真人在界面上自选的负面（virus/ctrl/dot），AI 为空自动挑 */
     public String pendingClearNeg;
+    /** 本次主动打出的牌（结算入口记录），afterPlay 据此处理 repeatPlay 等收尾 */
+    private CardDef currentPlayCard;
 
     /** 狂轰乱炸·彻底疯狂阶段 */
     private boolean crazyChaos() { return game.mode == 4 && game.crazy; }
@@ -1834,6 +1836,12 @@ public class GameEngine {
     public void afterPlay(final Player p) {
         // 闷热 -1 是「每张牌只扣一次」，这张牌结算完就重置
         heatCutThisPlay = false;
+        // 曲奇暴暴龙 2.0：本回合还能再打一次（在下方 extraPlays 检查前先给上）
+        if (currentPlayCard != null && currentPlayCard.skills != null) {
+            for (Skill s : currentPlayCard.skills) {
+                if (s != null && s.repeatPlay) { p.extraPlays = Math.max(p.extraPlays, 1); break; }
+            }
+        }
         checkWin();
         if (game.gameOver) return;
         // 四不像「恶心」：被恶心的人打完这一张，标签就消失
@@ -2394,7 +2402,7 @@ public class GameEngine {
         n.half = s.half; n.quarter = s.quarter; n.sweep = s.sweep; n.sweepCount = s.sweepCount;
         n.trueDmg = s.trueDmg; n.sweepAway = s.sweepAway;
         n.destroyHand = s.destroyHand; n.virus = s.virus;
-        n.withControl = s.withControl; n.passiveDodge = s.passiveDodge;
+        n.withControl = s.withControl; n.ctrlOnlyCold = s.ctrlOnlyCold; n.passiveDodge = s.passiveDodge;
         n.dot = s.dot;
         return n;
     }
@@ -3581,6 +3589,7 @@ public class GameEngine {
     // ===== 攻击结算 =====
     public void resolveAttack(final Player attacker, final Player defenderIn,
                               final CardDef atkCard, final Skill skillIn, final Callback cb) {
+        currentPlayCard = atkCard;
         pendingKillMagic = false;   // 新的一次攻击：先清掉上一次可能残留的「听死」标记
         noteRound(atkCard);
         maybeSlip(attacker);
@@ -4878,6 +4887,7 @@ public class GameEngine {
 
     private void applyHitControl(Player attacker, Player defender, Skill skill) {
         if (skill == null || !skill.withControl) return;
+        if (skill.ctrlOnlyCold && game.mode != 1) return; // 控制仅极寒模式生效，其他模式不带控制
         if (defender.immuneControl) host.log(defender.name + "本回合无法被控，控制无效！");
         else {
             // 附带控制同样叠加：已有控制回合数不累减；拍晕这类可以一次控多回合
@@ -5614,10 +5624,11 @@ public class GameEngine {
     // ===== 控制结算 =====
     public void resolveControl(final Player attacker, final Player targetIn, final CardDef atkCard,
                                final Skill skill, final Callback cb) {
+        currentPlayCard = atkCard;
         noteRound(atkCard);
         maybeSlip(attacker);
-        // 铜线圈子的极寒追加技能：出牌人自己脚下一滑摔倒，控自己一回合
-        if (skill.slipHp > 0) {
+        // 铜线圈子的极寒追加技能：出牌人自己脚下一滑摔倒，控自己一回合（仅极寒模式）
+        if (skill.slipHp > 0 && game.mode == 1) {
             game.addDiscard(atkCard);
             attacker.controlled = true;
             attacker.ctrlStacks = Math.max(attacker.ctrlStacks + 1, 1);
@@ -6105,6 +6116,7 @@ public class GameEngine {
 
     public void resolveFunc(final Player self, final Skill skill, final CardDef usedCard,
                             final Callback cb) {
+        currentPlayCard = usedCard;
         noteRound(usedCard);
         maybeSlip(self);
         boolean periodicEquipped = false;
@@ -6388,6 +6400,16 @@ public class GameEngine {
                     self.deathKind = "self"; self.deathBy = null;
                     self.deathWeapon = usedCard != null ? usedCard.name : null;
                 }
+            }
+            // 蜜雪冰冰奶茶：80% 被老师发现，挨一顿好爽皮尺（2 物理 + 抽飞一张手牌）
+            if (skill.milkTeaPct > 0 && game.rng.nextInt(100) < skill.milkTeaPct) {
+                host.log(self.name + "喝奶茶被老师发现了，挨一顿好爽皮尺！");
+                if (!self.hand.isEmpty()) {
+                    CardDef lost = self.hand.remove(game.rng.nextInt(self.hand.size()));
+                    game.addDiscard(lost);
+                    host.log("一张手牌被抽飞：【" + lost.name + "】");
+                }
+                applyDamage(self, self, 2, "phys", false, new Callback() { public void done() {} });
             }
         } else if (skill.forceDiscard > 0 || skill.swapHand || skill.sgNoDraw || skill.sgBorrow) {
             List<Player> os = game.aliveOthers(self);
