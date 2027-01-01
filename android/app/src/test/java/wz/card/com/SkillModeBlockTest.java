@@ -28,11 +28,14 @@ public class SkillModeBlockTest {
     }
 
     @Test
-    public void coldOnlySkillOnlyInColdMode() {
-        Skill slip = skillById("tongxianquanzi", 1);      // coldOnly 自滑倒
-        assertTrue("铜线圈极寒追加带 coldOnly", slip.coldOnly);
-        assertTrue("极寒模式可用", GameEngine.skillModeBlocked(1, slip) == false);
-        assertTrue("普通模式屏蔽", GameEngine.skillModeBlocked(0, slip));
+    public void copperSlipIsSingleSkill() {
+        CardDef c = CardLibrary.byId("tongxianquanzi");
+        assertNotNull("牌存在: tongxianquanzi", c);
+        assertEquals("铜线圈子只保留一个技能（滑倒不是可选技能）", 1, c.skills.length);
+        Skill s = c.skills[0];
+        assertTrue("带极寒滑倒标记 slipHp", s.slipHp > 0);
+        assertFalse("普通模式不屏蔽，正常捆人", GameEngine.skillModeBlocked(0, s));
+        assertFalse("极寒模式不屏蔽，可打出后自动滑倒", GameEngine.skillModeBlocked(1, s));
     }
 
     @Test

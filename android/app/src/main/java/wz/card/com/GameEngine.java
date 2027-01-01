@@ -5651,7 +5651,7 @@ public class GameEngine {
         currentPlayCard = atkCard;
         noteRound(atkCard);
         maybeSlip(attacker);
-        // 铜线圈子的极寒追加技能：出牌人自己脚下一滑摔倒，控自己一回合（仅极寒模式）
+        // 极寒模式：铜线圈子打滑脱手，百分百捆不住人，出牌人自己滑倒被控一回合（被动，不占技能选项）
         if (skill.slipHp > 0 && game.mode == 1) {
             game.addDiscard(atkCard);
             attacker.controlled = true;
