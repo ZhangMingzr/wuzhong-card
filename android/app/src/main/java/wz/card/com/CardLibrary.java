@@ -647,7 +647,7 @@ public class CardLibrary {
             c("jiaodai", "胶带", 3,
                 ctrl("粘住别人，控 1 回合")),
             c("shanzipro", "扇子 Pro", 4,
-                func("扇飞对方一张牌（可用 2 次）").setSweepAway().setReuse(2)),
+                def("扇飞：被动完全防御，闪避攻击/控制（可用 2 次，用完才进弃牌堆）").setDodge().setReuse(2)),
             c("liuzhongzhanqi", "六中战旗", 5,
                 atk(3, "magic", "对所有人造成 3 魔法伤害并控 1 回合")
                     .setAllInclusive().setWithControl().setCtrlTurns(1),
@@ -721,8 +721,9 @@ public class CardLibrary {
 
             // ===== 2026-12-31 手写稿批次（29 张） =====
             c("jiangtaijiu", "讲台（旧）", 3,
-                func("翻一张牌；以旧换新：控自己一回合，获得一张新讲台")
-                    .setDraw(1).setSelfCtrl(1).setGainCard("jiangtaixin", 1)),
+                func("摸三张牌").setDraw(3),
+                func("以旧换新：控自己一回合，被控结束后获得一张【讲台（新）】")
+                    .setSelfCtrl(1).setRewardAfterCtrl("jiangtaixin")),
             c("jiangtaixin", "讲台（新）", 4,
                 func("摸 4 张牌").setDraw(4)),
             c("kongxifangshuye", "空的西方树叶", 3,

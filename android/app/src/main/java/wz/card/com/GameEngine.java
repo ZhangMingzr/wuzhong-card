@@ -4125,7 +4125,7 @@ public class GameEngine {
                         int idx = me.hand.indexOf(defCard);
                         if (idx >= 0) me.hand.remove(idx);
                         showDefenseCard(me, defCard);
-                        game.addDiscard(defCard);
+                        settleDodgeCard(me, defCard, defSkill);
                         host.log(me.name + "用【" + defCard.name + "】闪避了控制！");
                     } else {
                         host.log(me.name + "没闪避，将被控制");
@@ -4785,11 +4785,30 @@ public class GameEngine {
         if ("baisuishan".equals(c.id)) return "打飞";
         if ("xiuzhengdai".equals(c.id) || "dianzixiangpi".equals(c.id)) return "抹除";
         if ("xiangpi".equals(c.id)) return "擦掉";
-        if ("shanzi".equals(c.id) || "xianglong".equals(c.id)) return "扇飞";
+        if ("shanzi".equals(c.id) || "xianglong".equals(c.id) || "shanzipro".equals(c.id)) return "扇飞";
         if ("bianpao".equals(c.id)) return "炸飞";
         if ("futou".equals(c.id) || "tiejian".equals(c.id) || "kaiyangangchi".equals(c.id)
                 || "xiaofengshan".equals(c.id) || "shiyangdefengshan".equals(c.id)) return "砍碎";
         return "闪避";
+    }
+
+    /** 闪避牌用掉一次：带复用次数（扇子 Pro 可用 2 次）的牌，次数没扣完退回手牌继续留着，扣完才进弃牌堆；其他闪避牌照旧弃掉 */
+    private void settleDodgeCard(Player defender, CardDef defCard, Skill defSkill) {
+        if (defCard == null) return;
+        if (defSkill != null && defSkill.reuseUses > 0) {
+            CardDef inst = defCard;
+            if (CardLibrary.byId(inst.id) == inst) inst = new CardDef(inst.id, inst.name, inst.stars, inst.skills);
+            if (inst.copyRemain < 0) inst.copyRemain = defSkill.reuseUses;
+            inst.copyRemain--;
+            if (inst.copyRemain > 0) {
+                if (defender != null && defender.hand != null) defender.hand.add(inst);
+                host.log(defender.name + "的【" + inst.name + "】还能扇飞 " + inst.copyRemain + " 次");
+                return;
+            }
+            game.addDiscard(inst);
+            return;
+        }
+        game.addDiscard(defCard);
     }
 
     private boolean canAIUse(Skill s, Skill atk, String ele) {
@@ -5200,7 +5219,7 @@ public class GameEngine {
                     host.log(defender.name + "用【" + defCard.name + "】" + v + "了" + obj + "！");
                 }
                 if (skillIn.virus && defender.virus > 0) { defender.virus = 0; }
-                game.addDiscard(atkCard); game.addDiscard(defCard);
+                game.addDiscard(atkCard); settleDodgeCard(defender, defCard, defSkill);
                 host.post(wrap(cb), 700); return;
             }
         }
@@ -5758,7 +5777,7 @@ public class GameEngine {
                     int idx = target.hand.indexOf(defCard);
                     if (idx >= 0) target.hand.remove(idx);
                     showDefenseCard(target, defCard);
-                    game.addDiscard(atkCard); game.addDiscard(defCard);
+                    game.addDiscard(atkCard); settleDodgeCard(target, defCard, defSkill);
                     String vd = dodgeVerb(defCard);
                     if ("砍碎".equals(vd)) host.log(target.name + "用【" + defCard.name + "】砍碎了来袭的牌，控制被挡掉！");
                     else host.log(target.name + "用【" + defCard.name + "】" + vd + ("杀死".equals(vd) ? "了对方" : "") + "，控制被挡掉！");
@@ -5769,19 +5788,19 @@ public class GameEngine {
             }});
         } else {
             // AI：70%用dodge
-            CardDef dodge = null; int dodgeIdx = -1;
+            CardDef dodge = null; int dodgeIdx = -1; Skill dodgeSkill = null;
             for (int i = 0; i < target.hand.size(); i++) {
                 CardDef c = target.hand.get(i);
                 if (game.mode == 1 && isColdDead(c)) continue;   // 极寒冻坏的牌挡不住，AI 不拿它防
                 for (Skill s : c.skills) {
-                    if ("def".equals(s.type) && "dodge".equals(s.defMode)) { dodge = c; dodgeIdx = i; break; }
+                    if ("def".equals(s.type) && "dodge".equals(s.defMode)) { dodge = c; dodgeIdx = i; dodgeSkill = s; break; }
                 }
                 if (dodge != null) break;
             }
             if (dodge != null && game.rng.nextDouble() < 0.7) {
                 target.hand.remove(dodgeIdx);
                 showDefenseCard(target, dodge);   // 防御牌要上战场显示出来
-                game.addDiscard(atkCard); game.addDiscard(dodge);
+                game.addDiscard(atkCard); settleDodgeCard(target, dodge, dodgeSkill);
                 String vx = dodgeVerb(dodge);
                 if ("砍碎".equals(vx)) host.log(target.name + "用【" + dodge.name + "】砍碎了来袭的牌，控制被挡掉！");
                 else host.log(target.name + "用【" + dodge.name + "】" + vx + ("杀死".equals(vx) ? "了对方" : "") + "，控制被挡掉！");
@@ -6018,6 +6037,13 @@ public class GameEngine {
             if (proto != null) {
                 for (int i = 0; i < 3; i++) p.hand.add(new CardDef(proto.id, proto.name, proto.stars, proto.skills));
                 host.log(p.name + "从米奇妙妙屋出来，获得 3 张【" + proto.name + "】");
+            }
+        } else if ("jiangtaixin".equals(rw)) {
+            // 讲台（旧）以旧换新：自己控一回合，被控结束后才发一张新的讲台
+            CardDef proto = CardLibrary.byId("jiangtaixin");
+            if (proto != null) {
+                p.hand.add(new CardDef(proto.id, proto.name, proto.stars, proto.skills));
+                host.log(p.name + "以旧换新换到了【" + proto.name + "】");
             }
         }
     }

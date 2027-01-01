@@ -373,7 +373,7 @@ public class Skill {
     public int milkTeaPct;         // 蜜雪冰冰奶茶：被老师抓到的概率
     public boolean peekHand;       // 显卡：看别人一次手牌
     public boolean pickFromDeck;   // 没电钟表：自选摸哪 3 张
-    public int reuseUses;          // 扇子 Pro：留在手里还能再用几次
+    public int reuseUses;          // 扇子 Pro：可用几次（被动闪避 2 次，留在手里到次数用完；主动复用牌同用此字段）
     public boolean choiceHealDmg;  // 六中战旗：二选一（回 3 血 / 伤害永久 +1）
 
     // ===== 2026-12-31 手写稿 29 张新牌 =====
