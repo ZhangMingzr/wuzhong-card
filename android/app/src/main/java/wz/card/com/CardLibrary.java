@@ -761,7 +761,7 @@ public class CardLibrary {
             c("renminbi", "人民币", 3,
                 func("变卖物，带出可卖 500 五中币").setSell(500).setUnplayable()),
             c("wuzhongbi", "五中币", 3,
-                func("变卖物，带出随机卖 200～300 五中币").setRandomSell(200, 300).setUnplayable()),
+                func("变卖物，带出随机卖 200～300 五中币；市场买不到，只能卖出去").setRandomSell(200, 300).setUnplayable()),
             redStar(c("qingjiatiao", "请假条", 5,
                 func("百万撤离：带走所有人（含自己）的牌，直接获胜").setWinDirect())),
             c("manghe", "盲盒", 3,

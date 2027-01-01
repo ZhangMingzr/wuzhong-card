@@ -43,6 +43,9 @@ public class MarketActivity extends Activity {
     /** 市场不可购买（雪球/雪块/冰溜子是极寒专属） */
     private static final String[] MARKET_HIDDEN = { "xueqiu", "xuekuai", "bingliuzi", "jiangzhuang", "tuankan", "xiwobaiban" };
 
+    /** 市场买不到、但仓库里有就能卖出去的牌（五中币：反手买了再卖会刷钱，故不进买牌列表） */
+    private static final String[] NO_BUY_IDS = { "wuzhongbi" };
+
     /** 旧批已撤：不再保留置顶与「新上架」角标，退回普通位置 */
     private static final String[] PREV_IDS = {
     };
@@ -52,7 +55,7 @@ public class MarketActivity extends Activity {
         "jiangtaijiu", "jiangtaixin", "kongxifangshuye", "xifangshuye", "zhayoudibi",
         "ganmaoling666", "muzhuozi", "baiban", "lvbi", "wunianzhongkao",
         "ruanchixin", "chaochanggangchi", "jixiegong", "diaochichi", "renminbi",
-        "wuzhongbi", "qingjiatiao", "manghe", "miqimiaomiaowu", "wannengsuo",
+        "qingjiatiao", "manghe", "miqimiaomiaowu", "wannengsuo",
         "lanwangqiu", "xuediao", "shiyizhanqi", "daxiaohui", "chancheshua",
         "shiyidemaozi", "dongbeidalinzi", "huoniaomian"
     };
@@ -442,6 +445,15 @@ public class MarketActivity extends Activity {
         return false;
     }
 
+    /** 市场买不到、但仓库有就能卖 */
+    private boolean isNoBuy(CardDef d) {
+        if (d == null) return false;
+        for (String n : NO_BUY_IDS) {
+            if (n.equals(d.id)) return true;
+        }
+        return false;
+    }
+
     private List<CardDef> warehouseCards() {
         ArrayList<CardDef> out = new ArrayList<CardDef>();
         this.whCounts.clear();
@@ -609,19 +621,19 @@ public class MarketActivity extends Activity {
             for (String nid : NEW_IDS) {
                 CardDef d = Store.byId(nid);
                 if (d == null || d.virtual) continue;
-                if (hiddenFromMarket(d)) continue;
+                if (hiddenFromMarket(d) || isNoBuy(d)) continue;
                 shopAll.add(d);
             }
             for (String nid : PREV_IDS) {
                 CardDef d = Store.byId(nid);
                 if (d == null || d.virtual) continue;
-                if (hiddenFromMarket(d)) continue;
+                if (hiddenFromMarket(d) || isNoBuy(d)) continue;
                 shopAll.add(d);
             }
             for (CardDef d : CardLibrary.ALL) {
                 if (d == null || d.virtual) continue;
                 if (isNewCard(d.id)) continue;
-                if (hiddenFromMarket(d)) continue;
+                if (hiddenFromMarket(d) || isNoBuy(d)) continue;
                 shopAll.add(d);
             }
             baseList.clear();
