@@ -119,10 +119,6 @@ public final class QuizBank {
         List<String[]> facts = new ArrayList<String[]>();
         // 数组元素: [factId, 模板, 选项逗号分隔, 正确项]
 
-        String[] rsStems = {
-                "「%s」属于下列哪一种？",
-                "卡牌「%s」是不是红星牌？"
-        };
         String[] rangedStems = {
                 "河流战争里，「%s」属于哪一类？",
                 "在河流战争中，「%s」能不能直接过河？"
@@ -171,10 +167,6 @@ public final class QuizBank {
             String[] typeOpts = {"攻击牌", "防御牌", "控制牌", "功能牌", "装备牌"};
             facts.add(new String[]{"type:" + c.id, join2(typeStems), join(typeOpts), t});
 
-            if (c.redStar) {
-                String[] rsOpts = {"红星牌（市场可买）", "普通牌"};
-                facts.add(new String[]{"rs:" + c.id, join2(rsStems), join(rsOpts), "红星牌（市场可买）"});
-            }
             String ele = attackEle(c);
             if (ele != null) {
                 String eleAns = "magic".equals(ele) ? "魔法伤害" : "物理伤害";
@@ -296,8 +288,18 @@ public final class QuizBank {
                 new String[]{"死者是自杀、中毒、反伤或环境掉血等无明确凶手", "凶手明确且还活着", "死者是普通 AI", "死者还剩残血"}, "死者是自杀、中毒、反伤或环境掉血等无明确凶手");
         addRule(facts, "rule:tiger-target", "东北大林子虎这种中立野兽会攻击谁？",
                 new String[]{"包括召唤者在内的所有人", "只打召唤者本人", "从不打召唤者", "只打对面 AI"}, "包括召唤者在内的所有人");
-        addRule(facts, "rule:redstar-price", "一颗红星牌在市场上卖多少五中币？",
-                new String[]{"100", "150", "200", "1500"}, "150");
+        addRule(facts, "rule:river-island", "河流战争里，跟自己同一岛上的人互相打牌会怎样？",
+                new String[]{"不掉血（同岛友方）", "照常掉血", "直接被控", "反扣血"}, "不掉血（同岛友方）");
+        addRule(facts, "rule:river-island2", "河流战争里，跨岛打到对方的牌造成什么？",
+                new String[]{"正常掉血", "不掉血", "被抵消", "只控不打"}, "正常掉血");
+        addRule(facts, "rule:market-coin", "五中币在市场上的买卖规则是？",
+                new String[]{"只能卖出，不能购买", "只能购买，不能卖出", "既能买也能卖", "市场用不了五中币"}, "只能卖出，不能购买");
+        addRule(facts, "rule:split-same", "光盘、粉笔这类分裂牌，两个攻击目标能不能选同一个人？",
+                new String[]{"可以，可重复选同一目标", "不行，必须选两个人", "只能选同一队", "看概率"}, "可以，可重复选同一目标");
+        addRule(facts, "rule:woodtable", "木桌子多选控制时，两回合控制能不能叠在同一个人身上？",
+                new String[]{"可以，叠成两回合控制", "不行，必须控两个人", "只能控一回合", "叠不上，会覆盖"}, "可以，叠成两回合控制");
+        addRule(facts, "rule:cold-wolf", "极寒模式里被抱起的狼下场后会怎样？",
+                new String[]{"被冻死，打出后自己还得忍受伤害，等于白打", "平安打出，正常劈死对方", "立刻冻结对面", "变成装备保留"}, "被冻死，打出后自己还得忍受伤害，等于白打");
         addRule(facts, "rule:xiongnu-retreat", "大秦模式里匈奴出场后，撤退几个回合再满血回归？",
                 new String[]{"1", "3", "5", "10"}, "3");
         addRule(facts, "rule:coexist", "正式版和测试版能不能装在同一台手机上？",
@@ -368,7 +370,7 @@ public final class QuizBank {
         }
         // 优先级：先出规则/数值/辨析/给牌/范围/属性，纯归属识别最后补
         String[] order = {"rule", "dmgval", "healval", "drawval", "ctrlturn",
-                "tdmg", "gain", "aoe", "ele", "type", "rs", "excl", "ranged"};
+                "tdmg", "gain", "aoe", "ele", "type", "excl", "ranged"};
         List<Item> round = new ArrayList<Item>();
         Random rnd = new Random();
         boolean any = true;

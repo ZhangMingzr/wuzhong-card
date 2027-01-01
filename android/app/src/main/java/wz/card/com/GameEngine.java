@@ -178,6 +178,9 @@ public class GameEngine {
     /** 手机点外卖：从整副牌里自己挑一张（card 为 null 表示没点成） */
     public interface PhoneOrderCallback { void picked(CardDef card); void canceled(); }
 
+    /** 多选摸牌：从牌堆里自己挑 n 张（cards 为选中的牌，空列表表示取消） */
+    public interface MultiPickCallback { void picked(List<CardDef> cards); void canceled(); }
+
     public interface EngineHost {
         void log(String msg);
         void render();
@@ -216,6 +219,8 @@ public class GameEngine {
         default void bgmMarch(boolean on) { }
         /** 手机点外卖：把整副牌摊出来自己挑；默认实现直接算没点成，由引擎走兜底 */
         default void pickPhoneOrder(java.util.List<CardDef> pool, PhoneOrderCallback cb) { cb.canceled(); }
+        /** 多选摸牌：把牌堆摊开自己挑 n 张；默认实现直接取消，由引擎走兜底 */
+        default void pickNFromDeck(java.util.List<CardDef> pool, int n, MultiPickCallback cb) { cb.canceled(); }
         /** 糖纸扔出去：糖纸从出牌者飞到受击者身上，纸屑炸开 */
         default void chainThrow(Player from, Player to) { }
         /** 吃糖剥下糖纸：头像上飘一张糖纸 */
@@ -2687,7 +2692,9 @@ public class GameEngine {
             List<Integer> pool = (riverSinkAtks != null && !riverSinkAtks.isEmpty()) ? riverSinkAtks : usable;
             chosenIdx = pool.get(game.rng.nextInt(pool.size()));
             for (Skill s : p.hand.get(chosenIdx).skills) {
-                if (!"def".equals(s.type)) { si = java.util.Arrays.asList(p.hand.get(chosenIdx).skills).indexOf(s); break; }
+                if ("def".equals(s.type) || skillModeBlocked(s)) continue;
+                si = java.util.Arrays.asList(p.hand.get(chosenIdx).skills).indexOf(s);
+                break;
             }
         }
 
@@ -3561,13 +3568,30 @@ public class GameEngine {
         return true;
     }
 
-    /** 扫雪装备（锹/扫帚挂战场扫雪）只能在极寒模式使用，其它模式不能装备到战场 */
-    private boolean snowEquipBlocked(Skill s) {
-        return s != null && ("shovelSnow3".equals(s.eq) || "shovelChanche".equals(s.eq)) && game.mode != 1;
+    /**
+     * 技能在指定模式是否被模式专属规则屏蔽：非对应模式下，AI 不主动选、真人 UI 不弹按钮。
+     * 覆盖：极寒专属追加（扫雪装备/铜线圈自滑倒）、三国锦囊专属技能、大会议室擦桌/给清洁道具。
+     */
+    static boolean skillModeBlocked(int mode, Skill s) {
+        if (s == null) return true;
+        // 扫雪装备（锹/扫帚/铲车挂战场扫雪）：仅极寒模式
+        if ("shovelSnow3".equals(s.eq) || "shovelChanche".equals(s.eq)) return mode != 1;
+        // 极寒专属追加技能（铜线圈脚下打滑自控等）
+        if (s.coldOnly) return mode != 1;
+        // 三国锦囊专属技能：仅三国模式
+        if (s.sgNoDraw || s.sgBorrow || s.sgBurn || s.sgDraft || s.sgOath || s.sgNoWeiEarly) return mode != 7;
+        // 大会议室专属：擦桌子 / 给清洁道具（抹布、马桶）
+        if (s.wipeTable > 0 || s.giveCleaning) return mode != 8;
+        return false;
     }
 
-    /** 供 UI 过滤：非极寒模式下隐藏扫雪装备技能按钮 */
-    public boolean snowEquipBlockedSkill(Skill s) { return snowEquipBlocked(s); }
+    private boolean skillModeBlocked(Skill s) { return skillModeBlocked(game.mode, s); }
+
+    /** 扫雪装备（锹/扫帚挂战场扫雪）只能在极寒模式使用，其它模式不能装备到战场 */
+    private boolean snowEquipBlocked(Skill s) { return skillModeBlocked(game.mode, s); }
+
+    /** 供 UI 过滤：非对应模式下隐藏模式专属技能按钮 */
+    public boolean skillModeBlockedSkill(Skill s) { return skillModeBlocked(game.mode, s); }
 
     /** 供 UI 过滤：擦桌子只在大会议室、而且本回合还没擦过时才给按钮 */
     public boolean wipeBlockedSkill(Player p, Skill s) {
@@ -3579,7 +3603,7 @@ public class GameEngine {
     private int pickSkillIndex(Player p, CardDef card, String want) {
         for (int i = 0; i < card.skills.length; i++) {
             Skill s = card.skills[i];
-            if (!skillUsable(p, s) || snowEquipBlocked(s)) continue;
+            if (!skillUsable(p, s) || skillModeBlocked(s)) continue;
             if ("heal".equals(want)) { if (s.heal > 0) return i; }
             else if (want.equals(s.type)) return i;
         }
@@ -6363,8 +6387,35 @@ public class GameEngine {
             host.log(self.name + "开始种地：每" + skill.farmTurns + "回合自己收一张【米粮草】");
         }
         if (skill.draw > 0) {
-            game.drawCards(self, skill.draw);
-            host.log(self.name + "摸了" + skill.draw + "张牌");
+            // 自选摸牌（没电钟表）：真人从当前牌堆摊开自己挑；AI / 取消仍走随机摸
+            if (skill.pickFromDeck && !self.isAI) {
+                if (game.deck.isEmpty()) {
+                    game.drawCards(self, skill.draw);
+                    host.log(self.name + "摸了" + skill.draw + "张牌");
+                } else {
+                    host.pickNFromDeck(game.deck, skill.draw, new MultiPickCallback() {
+                        public void picked(List<CardDef> cards) {
+                            int n = 0;
+                    for (CardDef c : cards) {
+                        if (self.hand.size() >= Game.HAND_LIMIT) break;
+                        game.deck.remove(c);
+                        self.hand.add(c);
+                        n++;
+                    }
+                    host.log(self.name + "自选摸了 " + n + " 张牌");
+                    cb.done();
+                        }
+                        public void canceled() {
+                            game.drawCards(self, skill.draw);
+                            host.log(self.name + "摸了" + skill.draw + "张牌");
+                            cb.done();
+                        }
+                    });
+                }
+            } else {
+                game.drawCards(self, skill.draw);
+                host.log(self.name + "摸了" + skill.draw + "张牌");
+            }
             // 垃圾桶的新设定：翻完垃圾还顺手翻出一个垃圾桶盖，一起进手牌
             if (usedCard != null && "lajitong".equals(usedCard.id)) {
                 CardDef lid = CardLibrary.byId("lajitonggai");

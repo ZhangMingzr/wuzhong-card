@@ -1489,7 +1489,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             engine.doPlayerPlay(idx, 0);
             return;
         }
-        for (Skill s : card.skills) if (!"def".equals(s.type) && GameEngine.skillUsable(me, s) && !engine.snowEquipBlockedSkill(s) && !engine.wipeBlockedSkill(me, s) && !(s.coldOnly && game.mode != 1)) skills.add(s);
+        for (Skill s : card.skills) if (!"def".equals(s.type) && GameEngine.skillUsable(me, s) && !engine.skillModeBlockedSkill(s) && !engine.wipeBlockedSkill(me, s)) skills.add(s);
         // 纯防御牌 / 条件没满足：主动点不动
         if (skills.isEmpty()) {
             toast(onlyClearControl(card) ? "冰吨吨的化解控制只能在你被控时动出来" : "防御牌只能在被打时出");
@@ -1530,8 +1530,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             for (int k = 0; k < card.skills.length; k++) {
                 Skill sk = card.skills[k];
                 if ("def".equals(sk.type) || "equip".equals(sk.type)) continue;
-                if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)
-                        || engine.wipeBlockedSkill(me, sk) || (sk.coldOnly && game.mode != 1)) continue;
+                if (!GameEngine.skillUsable(me, sk) || engine.skillModeBlockedSkill(sk)
+                        || engine.wipeBlockedSkill(me, sk)) continue;
                 optTexts.add(sk.text);
                 optSi.add(k);
             }
@@ -1552,8 +1552,8 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
             for (int k = 0; k < card.skills.length; k++) {
                 Skill sk = card.skills[k];
                 if ("def".equals(sk.type) || "equip".equals(sk.type)) continue;
-                if (!GameEngine.skillUsable(me, sk) || engine.snowEquipBlockedSkill(sk)
-                        || engine.wipeBlockedSkill(me, sk) || (sk.coldOnly && game.mode != 1)) continue;
+                if (!GameEngine.skillUsable(me, sk) || engine.skillModeBlockedSkill(sk)
+                        || engine.wipeBlockedSkill(me, sk)) continue;
                 optTexts.add(sk.text);
                 optSi.add(k);
             }
@@ -1654,7 +1654,7 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
         List<Skill> equips = new ArrayList<Skill>();
         for (Skill s : card.skills) {
             if ("def".equals(s.type)) continue;
-            if (!GameEngine.skillUsable(me, s) || engine.snowEquipBlockedSkill(s) || engine.wipeBlockedSkill(me, s)) continue;
+            if (!GameEngine.skillUsable(me, s) || engine.skillModeBlockedSkill(s) || engine.wipeBlockedSkill(me, s)) continue;
             if ("equip".equals(s.type)) equips.add(s); else active.add(s);
         }
         List<Skill> skills = active.isEmpty() ? equips : active;
@@ -5079,6 +5079,141 @@ public class GameActivity extends Activity implements GameEngine.EngineHost {
                     answered[0] = true;
                     cb.canceled();
                 }
+            }
+        });
+    }
+
+    /** 多选摸牌：把牌堆摊开，玩家自己挑 n 张（点卡面切换选中，选满确认） */
+    public void pickNFromDeck(java.util.List<CardDef> pool, final int n, final GameEngine.MultiPickCallback cb) {
+        final java.util.List<CardDef> all = new ArrayList<CardDef>(pool);
+        final java.util.List<CardDef> shown = new ArrayList<CardDef>(all);
+        final java.util.LinkedHashSet<CardDef> picked = new java.util.LinkedHashSet<CardDef>();
+        final Dialog[] dref = new Dialog[1];
+        final boolean[] answered = { false };
+
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(UiKit.dialogHeader(this, "自选摸牌",
+                "点卡面选中 · 挑满 " + n + " 张 · 可搜索", new Runnable() {
+                    public void run() { if (dref[0] != null) dref[0].dismiss(); }
+                }));
+
+        final EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setTextSize(14);
+        search.setTextColor(UiKit.TEXT);
+        search.setHintTextColor(UiKit.DIM);
+        search.setHint("搜牌名，比如 校服 / 铲车 / 奶茶");
+        search.setIncludeFontPadding(false);
+        search.setPadding(dp(16), 0, dp(16), 0);
+        search.setBackground(UiKit.round(0xFF09111A, 8, 0x3DA9C6E8, 1, this));
+        search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        if (android.os.Build.VERSION.SDK_INT >= 21) search.setBackgroundTintList(null);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        slp.setMargins(dp(18), dp(2), dp(18), dp(8));
+        page.addView(search, slp);
+
+        final TextView count = UiKit.text(this, "牌堆 " + all.size() + " 张，已选 0/" + n, 10, UiKit.DIM, false);
+        count.setPadding(dp(20), 0, dp(20), dp(8));
+        page.addView(count);
+        page.addView(UiKit.divider(this));
+
+        GridView gv = new GridView(this);
+        gv.setNumColumns(4);
+        gv.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        gv.setPadding(dp(12), dp(10), dp(12), dp(8));
+        gv.setHorizontalSpacing(dp(6));
+        gv.setVerticalSpacing(dp(8));
+        gv.setClipToPadding(false);
+        gv.setVerticalScrollBarEnabled(false);
+        final android.widget.BaseAdapter adapter = new android.widget.BaseAdapter() {
+            public int getCount() { return shown.size(); }
+            public Object getItem(int pos) { return shown.get(pos); }
+            public long getItemId(int pos) { return pos; }
+            public View getView(int pos, View convertView, android.view.ViewGroup parent) {
+                CardDef d = shown.get(pos);
+                boolean sel = picked.contains(d);
+                LinearLayout box = new LinearLayout(GameActivity.this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.setGravity(Gravity.CENTER_HORIZONTAL);
+                box.setPadding(dp(3), dp(3), dp(3), dp(3));
+                box.setBackground(UiKit.round(sel ? 0x33F2B84B : 0x14FFFFFF, 8,
+                        sel ? 0xFFF2B84B : 0x22FFFFFF, 1, GameActivity.this));
+                box.setLayoutParams(new android.widget.AbsListView.LayoutParams(
+                        android.widget.AbsListView.LayoutParams.MATCH_PARENT, dp(100)));
+
+                ImageView iv = new ImageView(GameActivity.this);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                loadCard(iv, d.id);
+                box.addView(iv, new LinearLayout.LayoutParams(dp(58), dp(78)));
+
+                TextView nm = UiKit.text(GameActivity.this, (sel ? "✓ " : "") + d.name, 9,
+                        sel ? 0xFFF2B84B : UiKit.TEXT, false);
+                nm.setGravity(Gravity.CENTER);
+                nm.setSingleLine(true);
+                nm.setEllipsize(TextUtils.TruncateAt.END);
+                box.addView(nm, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                return box;
+            }
+        };
+        gv.setAdapter(adapter);
+
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            public void afterTextChanged(android.text.Editable e) {
+                String q = e == null ? "" : e.toString().trim().toLowerCase();
+                shown.clear();
+                for (CardDef d : all) {
+                    if (q.length() == 0 || d.name.toLowerCase().contains(q)
+                            || d.id.toLowerCase().contains(q)) shown.add(d);
+                }
+                adapter.notifyDataSetChanged();
+                count.setText("已选 " + picked.size() + "/" + n
+                        + (q.length() == 0 ? " · 牌堆 " + all.size() : " · 搜到 " + shown.size()) + " 张");
+            }
+        });
+
+        gv.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+            public void onItemClick(android.widget.AdapterView<?> parent, View v, int pos, long id) {
+                if (answered[0] || pos < 0 || pos >= shown.size()) return;
+                CardDef pick = shown.get(pos);
+                if (picked.contains(pick)) picked.remove(pick);
+                else { if (picked.size() >= n) { toast("已经选满 " + n + " 张，先取消一张"); return; } picked.add(pick); }
+                adapter.notifyDataSetChanged();
+                count.setText("已选 " + picked.size() + "/" + n);
+            }
+        });
+        page.addView(gv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        foot.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        foot.setPadding(dp(18), dp(8), dp(18), dp(14));
+        TextView cancel = UiKit.action(this, "取消", 0xFF394456);
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (dref[0] != null) dref[0].dismiss();
+        }});
+        final TextView ok = UiKit.action(this, "确认", 0xFFF2B84B);
+        ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (answered[0]) return;
+            if (picked.isEmpty()) { toast("还没选牌"); return; }
+            answered[0] = true;
+            if (dref[0] != null) dref[0].dismiss();
+            cb.picked(new ArrayList<CardDef>(picked));
+        }});
+        foot.addView(cancel, new LinearLayout.LayoutParams(dp(96), dp(38)));
+        foot.addView(ok, new LinearLayout.LayoutParams(dp(120), dp(38)));
+        page.addView(foot);
+
+        Dialog d = UiKit.dialog(this, page, 0.90f, 0.88f);
+        dref[0] = d;
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            public void onDismiss(DialogInterface x) {
+                if (!answered[0]) { answered[0] = true; cb.canceled(); }
             }
         });
     }

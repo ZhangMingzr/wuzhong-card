@@ -701,7 +701,7 @@ public class CardLibrary {
             c("wawayu", "娃娃鱼", 0,
                 func("让对方伤害永久 +1").setWeakDmgUp(1).setColdBreak("冻死")),
             c("meidianzhongbiao", "没电钟表", 3,
-                func("1 回合内不受任何伤害和控制，并自选摸 3 张").setRoundInvincible().setImmuneControl().setDraw(3)),
+                func("1 回合内不受任何伤害和控制，并自选摸 3 张").setRoundInvincible().setImmuneControl().setDraw(3).setPickFromDeck()),
             c("wawayu2", "哇哇鱼", 5,
                 func("噪音：对所有人 2 魔法、连 3 回合，并摸 2 张").setNoise(3, 2, 2).setColdBreak("冻死"),
                 def("被动：解除所有人对你的伤害和控制 1 回合").setClearAllNeg()),
