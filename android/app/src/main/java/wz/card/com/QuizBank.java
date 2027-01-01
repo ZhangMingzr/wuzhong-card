@@ -47,9 +47,41 @@ public final class QuizBank {
 
     /** 取第一张攻击技能的伤害属性 phys/magic；无攻击技能返回 null */
     private static String attackEle(CardDef c) {
+        Skill s = attackSkill(c);
+        return s == null ? null : s.ele;
+    }
+
+    private static Skill attackSkill(CardDef c) {
         if (c.skills == null) return null;
-        for (Skill s : c.skills) if ("attack".equals(s.type)) return s.ele;
+        for (Skill s : c.skills) if ("attack".equals(s.type)) return s;
         return null;
+    }
+
+    /** 从所有技能里找第一个带某非零标记的功能/装备技能 */
+    private static Skill firstSkillWith(CardDef c, int kind) {
+        if (c.skills == null) return null;
+        for (Skill s : c.skills) {
+            if (kind == 1 && s.heal > 0) return s;
+            if (kind == 2 && s.draw > 0) return s;
+            if (kind == 3 && "control".equals(s.type)) return s;
+        }
+        return null;
+    }
+
+    /** 生成正确值 + 邻近数值干扰项（1..12），返回纯数字选项数组 */
+    private static String[] numOpts(int v) {
+        java.util.LinkedHashSet<Integer> set = new java.util.LinkedHashSet<Integer>();
+        set.add(v);
+        int[] offs = {-1, 1, -2, 2, -3, 3};
+        for (int o : offs) {
+            if (set.size() >= 4) break;
+            int x = v + o;
+            if (x >= 1 && x <= 12) set.add(x);
+        }
+        for (int x = 1; set.size() < 4; x++) set.add(x);
+        List<String> r = new ArrayList<String>();
+        for (int x : set) r.add(String.valueOf(x));
+        return r.toArray(new String[0]);
     }
 
     public static synchronized List<Item> all() {
@@ -83,6 +115,26 @@ public final class QuizBank {
                 "「%s」的攻击是什么伤害属性？",
                 "卡牌「%s」造成的是哪一类伤害？"
         };
+        String[] dmgValStems = {
+                "「%s」命中后造成几点伤害？",
+                "卡牌「%s」的攻击伤害是多少？"
+        };
+        String[] healValStems = {
+                "「%s」能回复几点血量？",
+                "打出「%s」后回多少血？"
+        };
+        String[] drawValStems = {
+                "「%s」打出后能摸几张牌？",
+                "卡牌「%s」打完补几张手牌？"
+        };
+        String[] ctrlTurnStems = {
+                "「%s」控制目标几个回合？",
+                "被「%s」控住要多久才能出牌？"
+        };
+        String[] tdmgStems = {
+                "「%s」的攻击能不能被普通防御挡住？",
+                "下面关于「%s」伤害的说法，哪个对？"
+        };
 
         for (CardDef c : CardLibrary.ALL) {
             if (c == null || c.name == null || c.virtual) continue;
@@ -111,6 +163,32 @@ public final class QuizBank {
             if (c.sgOnly) {
                 String[] exclOpts = {"大秦模式专属牌", "三国模式专属牌", "通用牌"};
                 facts.add(new String[]{"excl:" + c.id, join2(exclStems), join(exclOpts), "三国模式专属牌"});
+            }
+
+            Skill atk = attackSkill(c);
+            if (atk != null && atk.val >= 1 && atk.val <= 10) {
+                facts.add(new String[]{"dmgval:" + c.id, join2(dmgValStems), join(numOpts(atk.val)), String.valueOf(atk.val)});
+            }
+
+            Skill healS = firstSkillWith(c, 1);
+            if (healS != null && healS.heal >= 1 && healS.heal <= 3) {
+                facts.add(new String[]{"healval:" + c.id, join2(healValStems), join(numOpts(healS.heal)), String.valueOf(healS.heal)});
+            }
+
+            Skill drawS = firstSkillWith(c, 2);
+            if (drawS != null && drawS.draw >= 1 && drawS.draw <= 5) {
+                facts.add(new String[]{"drawval:" + c.id, join2(drawValStems), join(numOpts(drawS.draw)), String.valueOf(drawS.draw)});
+            }
+
+            Skill ctrlS = firstSkillWith(c, 3);
+            if (ctrlS != null) {
+                int turns = ctrlS.ctrlTurns <= 0 ? 1 : ctrlS.ctrlTurns;
+                facts.add(new String[]{"ctrlturn:" + c.id, join2(ctrlTurnStems), join(numOpts(turns)), String.valueOf(turns)});
+            }
+
+            if (atk != null && atk.trueDmg) {
+                facts.add(new String[]{"tdmg:" + c.id, join2(tdmgStems),
+                        join(new String[]{"不能，是真伤，普通防御无效", "能，可以被普通防御抵消"}), "不能，是真伤，普通防御无效"});
             }
         }
 
@@ -155,6 +233,14 @@ public final class QuizBank {
                 new String[]{"8 种", "9 种", "10 种", "12 种"}, "10 种");
         addRule(facts, "rule:screw", "螺丝这类防御牌防御后会怎样？",
                 new String[]{"保留在手里", "用一次就弃掉", "变成攻击牌", "直接进仓库"}, "保留在手里");
+        addRule(facts, "rule:yuwen-hat", "语文老师的帽子给的物理防御有什么特点？",
+                new String[]{"永久保留，受物理攻击也不消失", "抵消一次后就消失", "只挡魔法", "属于真实护盾"}, "永久保留，受物理攻击也不消失");
+        addRule(facts, "rule:xiangyu-death", "楚汉局里项羽的血量降到多少会乌江自刎？",
+                new String[]{"低于 3 点", "低于 1 点", "低于 5 点", "低于 10 点"}, "低于 3 点");
+        addRule(facts, "rule:true-def", "真实伤害被普通物理防御碰到时会怎样？",
+                new String[]{"挡不住，直接生效", "被抵消一半", "被完全抵消", "转化为魔法伤害"}, "挡不住，直接生效");
+        addRule(facts, "rule:cold-sleep", "极寒模式里处于睡眠状态，能不能挨过寒冷？",
+                new String[]{"不能，睡觉只免被攻击，不免寒冷", "能，睡着就不会冷", "能，睡眠期间免疫寒冷", "看概率扛住"}, "不能，睡觉只免被攻击，不免寒冷");
 
         // 玩法机制 / 奖励规则 / 阵营归属类
         addRule(facts, "rule:loot", "把对方打死后，击杀者能从死者身上拿走什么？",
