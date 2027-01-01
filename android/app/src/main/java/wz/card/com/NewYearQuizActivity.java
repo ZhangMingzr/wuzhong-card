@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -48,10 +49,13 @@ public class NewYearQuizActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        root = (LinearLayout) UiKit.screen(this);
+        FrameLayout screen = (FrameLayout) UiKit.screen(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(UiKit.dp(this, 18), UiKit.dp(this, 14),
                 UiKit.dp(this, 18), UiKit.dp(this, 14));
+        screen.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         int year = Calendar.getInstance().get(Calendar.YEAR);
         locked = year < 2027;
@@ -67,7 +71,7 @@ public class NewYearQuizActivity extends Activity {
             msg.setPadding(0, UiKit.dp(this, 60), 0, 0);
             root.addView(msg, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            setContentView(root);
+            setContentView(screen);
             return;
         }
 
@@ -101,7 +105,7 @@ public class NewYearQuizActivity extends Activity {
         root.addView(footBox, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        setContentView(root);
+        setContentView(screen);
         startRound();
     }
 
